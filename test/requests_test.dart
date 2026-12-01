@@ -256,10 +256,17 @@ void main() {
         reason: 'Forgot departure');
     expect(forgotten.toJson().keys.toSet(),
         {'type', 'attendanceId', 'proposedCheckOut', 'reason'});
-    expect(
-        forgotten.validate(user,
-            attendance: attendance, now: DateTime.utc(2026, 10, 7)),
-        isNull);
+    for (final departure in [DateTime.utc(1899), DateTime.utc(2101)]) {
+      final request = ForgottenCheckOutRequest(
+          attendanceId: attendance.id,
+          proposedCheckOut: departure,
+          reason: 'Forgot departure');
+      expect(
+          request.validate(user,
+              attendance: attendance, now: DateTime.utc(2026, 10, 7)),
+          isNull);
+      expect(request.toJson()['proposedCheckOut'], departure.toIso8601String());
+    }
     expect(
         forgotten.validate(user,
             attendance: AttendanceRecord.fromJson(recordJson(closed: true))),

@@ -1577,6 +1577,21 @@ void main() {
     expect(screen.attendanceId, recordJson()['id']);
     expect(screen.initialType, 'forgotten-check-out');
     expect(find.byType(NewRequestScreen), findsOneWidget);
+    for (final (input, selected) in [
+      ('12/31/1899', '1899-12-31'),
+      ('01/01/2101', '2101-01-01'),
+    ]) {
+      final field = find.text('Departure date');
+      await tester.ensureVisible(field);
+      await tester.tap(field);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Switch to input'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, input);
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(find.text(selected), findsOneWidget);
+    }
     expect(tester.takeException(), isNull);
   });
 

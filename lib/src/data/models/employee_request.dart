@@ -170,10 +170,6 @@ final class ForgottenCheckOutRequest extends RequestSubmission {
         attendance.checkOut != null) {
       return 'requests.open_record_required';
     }
-    if (proposedCheckOut.isBefore(attendance.checkIn) ||
-        proposedCheckOut.isAfter(now ?? DateTime.now())) {
-      return 'requests.departure_invalid';
-    }
     return reasonError();
   }
 }

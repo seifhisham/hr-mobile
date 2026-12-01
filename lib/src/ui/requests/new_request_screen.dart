@@ -343,6 +343,8 @@ class _NewRequestScreenState extends ConsumerState<NewRequestScreen>
                       label: 'requests.departure_date'.tr(),
                       hint: 'requests.choose_date'.tr(),
                       value: _departureDate,
+                      firstDate: DateTime(1),
+                      lastDate: DateTime(9999, 12, 31),
                       enabled: !disabled,
                       onChanged: (date) => setState(() {
                             _departureDate = date;
