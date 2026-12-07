@@ -1,4 +1,5 @@
-platform :ios, '15.0'
+ios_deployment_target = '15.0'
+platform :ios, ios_deployment_target
 
 ENV['COCOAPODS_DISABLE_STATS'] = 'true'
 project 'Runner', { 'Debug' => :debug, 'Profile' => :release, 'Release' => :release }
@@ -25,9 +26,15 @@ target 'Runner' do
 end
 
 post_install do |installer|
+  minimum_version = Gem::Version.new(ios_deployment_target)
   installer.pods_project.targets.each do |target|
     flutter_additional_ios_build_settings(target)
     target.build_configurations.each do |config|
+      # Pods can declare targets below the SDK minimum, even when Runner meets it.
+      deployment_target = config.build_settings['IPHONEOS_DEPLOYMENT_TARGET']
+      if deployment_target.nil? || Gem::Version.new(deployment_target) < minimum_version
+        config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = ios_deployment_target
+      end
       config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] ||= ['$(inherited)']
       config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] += ['PERMISSION_LOCATION=1']
     end
