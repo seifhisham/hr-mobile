@@ -18,6 +18,7 @@ class HomePage extends ConsumerWidget {
     final salesAccess = user.employee == null
         ? accessValue(ref.watch(salesAccessProvider))
         : null;
+    final t = context.hodorText;
     return AppScaffold(
       body: SafeArea(
         bottom: false,
@@ -31,10 +32,11 @@ class HomePage extends ConsumerWidget {
           },
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: EdgeInsets.only(
-                bottom: AppSpacing.xxxl +
-                    AppSpacing.xxl +
-                    MediaQuery.paddingOf(context).bottom),
+            padding: EdgeInsets.fromLTRB(
+                HodorSize.screenH,
+                12,
+                HodorSize.screenH,
+                HodorSize.navClearance + MediaQuery.paddingOf(context).bottom),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -44,7 +46,7 @@ class HomePage extends ConsumerWidget {
                         ? Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                                Text('account.no_employee'.tr()),
+                                Text('account.no_employee'.tr(), style: t.body),
                                 if (salesAccess?.canReview ?? false)
                                   AppTextButton(
                                       label: 'sales.team_title'.tr(),
@@ -52,22 +54,19 @@ class HomePage extends ConsumerWidget {
                                           context.pushNamed('teamSales')),
                               ])
                         : const AttendanceSummary()),
-                const AttendanceLocationStatus(),
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (session
-                          case SessionAuthenticated(
-                            profileRefresh: RequestFailure(:final failure)
-                          ))
-                        Text(
-                            '${'account.profile_stale'.tr()} ${failure.message}'),
-                      if (user.employee != null) const HomeAttention(),
-                    ],
-                  ),
-                ),
+                const AttendanceLocationStatus().riseIn(2),
+                if (session
+                    case SessionAuthenticated(
+                      profileRefresh: RequestFailure(:final failure)
+                    )) ...[
+                  const SizedBox(height: 12),
+                  Text('${'account.profile_stale'.tr()} ${failure.message}',
+                      style: t.small),
+                ],
+                if (user.employee != null) ...[
+                  const SizedBox(height: HodorSize.sectionTop),
+                  const HomeAttention().riseIn(3),
+                ],
               ],
             ),
           ),

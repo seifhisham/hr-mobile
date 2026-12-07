@@ -50,12 +50,15 @@ void main() {
           .where((t) => t != 'excuse' && t != 'forgotten-check-out')) {
         final input = DateRangeRequest(
             type: type,
-            from: date(1),
-            to: date(1),
+            from: sameDayRequestTypes.contains(type) ? user.today : date(1),
+            to: sameDayRequestTypes.contains(type) ? user.today : date(1),
             reason: 'Isolated request verification',
             attachments: [pdf]);
         final created = (await service.submit(input)).getOrElse((f) => throw f);
         expect(created.matches(input), true);
+        if (sameDayRequestTypes.contains(type)) {
+          expect((created.from, created.to), (user.today, user.today));
+        }
         expect(created.status, 'pending');
         expect(created.salaryDeductionDays, isNull);
         expect(created.attachments.single.decode(), pdf.decode());
@@ -75,8 +78,8 @@ void main() {
       final excuses = <EmployeeRequest>[];
       for (var day = 1; day <= 3; day++) {
         final input = ExcuseRequest(
-            from: date(day),
-            to: date(day),
+            from: user.today,
+            to: user.today,
             durationMinutes: 80,
             excuseType: excuseTypes[day - 1],
             shiftId: user.schedule!.id);
@@ -86,10 +89,10 @@ void main() {
         excuses.add(created);
       }
       final excess = ExcuseRequest(
-          from: date(4),
-          to: date(4),
+          from: user.today,
+          to: user.today,
           durationMinutes: 1,
-          excuseType: 'during-shift',
+          excuseType: 'leaving-early',
           shiftId: user.schedule!.id);
       expect((await service.submit(excess)).isLeft(), true,
           reason: 'Exactly 240 minutes / 3 requests reserve the allowance');
@@ -127,35 +130,6 @@ void main() {
       await service.withdraw(
           correction.id, 'Cancel isolated correction request');
       expect((await service.load()).getOrElse((f) => throw f).length, 11);
-      for (final item in (await service.load())
-          .getOrElse((f) => throw f)
-          .where((r) => r.type == 'excuse' && r.status == 'pending')) {
-        await service.withdraw(
-            item.id, 'Release reservations for cross-month verification');
-      }
-      final monthEnd = DateTime.utc(today.year, today.month + 1, 0);
-      final nextStart = DateTime.utc(today.year, today.month + 1, 1);
-      String calendar(DateTime value) =>
-          value.toIso8601String().substring(0, 10);
-      final cross = (await service.submit(ExcuseRequest(
-              from: calendar(monthEnd),
-              to: calendar(nextStart.add(const Duration(days: 1))),
-              durationMinutes: 60,
-              excuseType: 'during-shift',
-              shiftId: user.schedule!.id)))
-          .getOrElse((f) => throw f);
-      ExcuseRequest next(int days, int minutes) => ExcuseRequest(
-          from: calendar(nextStart.add(Duration(days: days))),
-          to: calendar(nextStart.add(Duration(days: days))),
-          durationMinutes: minutes,
-          excuseType: 'during-shift',
-          shiftId: user.schedule!.id);
-      expect((await service.submit(next(2, 121))).isLeft(), true);
-      expect((await service.submit(next(2, 120))).isRight(), true);
-      expect((await service.submit(next(3, 1))).isLeft(), true);
-      await service.withdraw(cross.id, 'Release cross-month reservation');
-      expect((await service.submit(next(3, 120))).isRight(), true);
-
       // HR/dashboard endpoints are used only in this isolated acceptance test.
       final admin = Dio(BaseOptions(baseUrl: base));
       addTearDown(() => admin.close(force: true));

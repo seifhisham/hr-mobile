@@ -98,11 +98,13 @@ class WorkforceMember extends Equatable {
     required this.startDate,
     required this.active,
     required this.salesEnabled,
+    this.employeeNumber,
   });
 
   factory WorkforceMember.fromJson(Map<String, dynamic> json) =>
       WorkforceMember(
         id: json['id'] as String,
+        employeeNumber: json['employeeNumber'] as String?,
         name: json['name'] as String? ?? '',
         department: json['department'] as String? ?? '',
         role: json['role'] as String? ?? 'employee',
@@ -113,10 +115,19 @@ class WorkforceMember extends Equatable {
 
   final String id, name, department, role, startDate;
   final bool active, salesEnabled;
+  final String? employeeNumber;
 
   @override
-  List<Object?> get props =>
-      [id, name, department, role, startDate, active, salesEnabled];
+  List<Object?> get props => [
+        id,
+        name,
+        department,
+        role,
+        startDate,
+        active,
+        salesEnabled,
+        employeeNumber
+      ];
 }
 
 /// Pending requests page plus the server's total pending count.

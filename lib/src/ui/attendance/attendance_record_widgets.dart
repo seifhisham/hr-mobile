@@ -8,20 +8,19 @@ class AttendanceTimePair extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget time(String label, DateTime? value, IconData icon) => Expanded(
+    final t = context.hodorText;
+    final muted = context.hodor.muted;
+    Widget time(String label, DateTime? value, String icon) => Expanded(
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            ExcludeSemantics(
-                child: Icon(icon,
-                    size: AppSpacing.md, color: context.colors.primary)),
-            SizedBox(width: AppSpacing.xs),
+            HodorIcon(icon, size: 20, color: HodorColors.sky),
+            const SizedBox(width: 8),
             Expanded(
                 child: Text(label.tr(),
-                    style: context.textTheme.bodySmall
-                        ?.copyWith(color: context.colors.onSurfaceVariant))),
+                    style: t.value.copyWith(fontSize: 15, color: muted))),
           ]),
-          SizedBox(height: AppSpacing.sm),
+          const SizedBox(height: 8),
           Text(
               value == null
                   ? 'attendance.open'.tr()
@@ -29,20 +28,19 @@ class AttendanceTimePair extends StatelessWidget {
               semanticsLabel: value == null
                   ? 'attendance.open'.tr()
                   : attendanceTime(value, record.timezone),
-              style: context.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
+              style: t.value.copyWith(
+                  fontSize: 21,
+                  letterSpacing: .6,
                   fontFeatures: const [FontFeature.tabularFigures()])),
         ]));
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        time('attendance.arrival', record.checkIn, Icons.login_rounded),
-        SizedBox(width: AppSpacing.md),
-        time('attendance.departure', record.checkOut, Icons.logout_rounded),
+        time('attendance.arrival', record.checkIn, 'login'),
+        const SizedBox(width: 16),
+        time('attendance.departure', record.checkOut, 'logout'),
       ]),
-      SizedBox(height: AppSpacing.sm),
-      Text(record.timezone,
-          style: context.textTheme.bodySmall
-              ?.copyWith(color: context.colors.onSurfaceVariant)),
+      const SizedBox(height: 12),
+      Text(record.timezone, style: t.body.copyWith(color: muted)),
     ]);
   }
 }

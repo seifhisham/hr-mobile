@@ -65,8 +65,9 @@ class _AttendanceSummaryState extends ConsumerState<AttendanceSummary>
     }
   }
 
+  /// A decorative ring that springs outward when the button is pressed.
   Widget _actionRing(
-          {required Color color,
+          {required BoxDecoration decoration,
           required double padding,
           required double expansion,
           required String name,
@@ -80,8 +81,7 @@ class _AttendanceSummaryState extends ConsumerState<AttendanceSummary>
               key: ValueKey(name),
               scale: 1 + expansion * _ringWave.value,
               child: child),
-          child: DecoratedBox(
-              decoration: BoxDecoration(shape: BoxShape.circle, color: color)),
+          child: DecoratedBox(decoration: decoration),
         ))),
         Padding(padding: EdgeInsets.all(padding), child: child),
       ]);
@@ -105,7 +105,8 @@ class _AttendanceSummaryState extends ConsumerState<AttendanceSummary>
 
   Widget _homeSummary(BuildContext context, AttendanceState state,
       AttendanceSnapshot? snapshot) {
-    final colors = context.colors;
+    final p = context.hodor;
+    final t = context.hodorText;
     final current = snapshot?.current;
     final olderOpen = current == null ? snapshot?.blockingOlderOpen : null;
     final canSubmit = snapshot?.canSubmit ?? false;
@@ -114,140 +115,184 @@ class _AttendanceSummaryState extends ConsumerState<AttendanceSummary>
         : current == null
             ? 'attendance.check_in'
             : 'attendance.check_out';
-    final icon = olderOpen != null
-        ? Icons.edit_calendar_rounded
-        : current == null
-            ? Icons.login_rounded
-            : Icons.logout_rounded;
+    final enabled = !state.busy && state.pending == null;
+    // The pulse invites the first tap of the day only.
+    final idle = current == null && olderOpen == null && enabled;
+
+    final button = Material(
+      type: MaterialType.transparency,
+      shape: const CircleBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: Semantics(
+        label: label.tr(),
+        button: true,
+        enabled: enabled,
+        excludeSemantics: true,
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          splashFactory: NoSplash.splashFactory,
+          highlightColor: Colors.white.withValues(alpha: .08),
+          onTapDown:
+              !enabled || olderOpen != null ? null : (_) => _repelRings(),
+          onTap: !enabled
+              ? null
+              : olderOpen != null
+                  ? () => context.pushNamed('newRequest',
+                      queryParameters: {'attendanceId': olderOpen.id})
+                  : () {
+                      _repelRings();
+                      ref.read(attendanceProvider.notifier).submit();
+                    },
+          child: Ink(
+            width: 158,
+            height: 158,
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: HodorGradients.primary,
+            ),
+            child: Stack(alignment: Alignment.center, children: [
+              // Glossy highlight on the upper half.
+              Positioned(
+                top: 10,
+                left: 26,
+                right: 26,
+                height: 64,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(60),
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.white.withValues(alpha: .28),
+                        Colors.white.withValues(alpha: 0),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(14),
+                child: state.action.isLoading
+                    ? const CircularProgressIndicator(color: Colors.white)
+                    // Scales down rather than overflowing at large text sizes.
+                    : FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 130),
+                            child: Text(label.tr(),
+                                textAlign: TextAlign.center,
+                                maxLines: 2,
+                                style: t.h2.copyWith(
+                                    fontSize: olderOpen != null ? 16 : 22,
+                                    height: 1.15,
+                                    color: Colors.white)))),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+
+    final rings = SizedBox.square(
+      dimension: 232,
+      child: Stack(alignment: Alignment.center, children: [
+        if (idle) ...[
+          const PulseRing(size: 200),
+          const PulseRing(size: 200, delay: Duration(milliseconds: 1200)),
+        ],
+        _actionRing(
+            name: 'attendance-outer-ring',
+            padding: 18,
+            expansion: 0.08,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: HodorColors.electric.withValues(alpha: .08),
+              border: Border.all(
+                  color: HodorColors.sky.withValues(alpha: .22), width: 1.5),
+            ),
+            child: _actionRing(
+                name: 'attendance-inner-ring',
+                padding: 10,
+                expansion: 0.05,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: p.isDark
+                      ? const Color(0xFF071034)
+                      : HodorColors.electric.withValues(alpha: .08),
+                  border: Border.all(
+                      color: HodorColors.sky.withValues(alpha: .35), width: 2),
+                  boxShadow: [
+                    BoxShadow(
+                        color: HodorColors.sky.withValues(alpha: .35),
+                        blurRadius: 40),
+                  ],
+                ),
+                child: button)),
+      ]),
+    );
+
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (snapshot?.awaitingForgottenApproval ?? false)
         Semantics(
             liveRegion: true,
-            child: Text('attendance.forgotten_pending_check_in'.tr())),
+            child: Text('attendance.forgotten_pending_check_in'.tr(),
+                style: t.body)),
       if ((snapshot?.current?.branchName ?? snapshot?.policy.branchName)
           case final branch?)
-        Text(branch, style: context.textTheme.titleSmall),
+        Text(branch, style: t.value.copyWith(fontSize: 17)),
       if (state.noticeKey case final key?)
-        Semantics(liveRegion: true, child: Text(key.tr())),
-      if (current case AttendanceRecord(checkOut: final checkOut?))
-        AppCard(
-            color: context.appColors.successContainer,
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Icon(Icons.check_circle_rounded,
-                    color: context.appColors.onSuccessContainer),
-                SizedBox(width: AppSpacing.sm),
-                Expanded(
-                    child: _homeTime(context, 'attendance.check_in',
-                        current.checkIn, current.timezone)),
-                SizedBox(width: AppSpacing.md),
-                Expanded(
-                    child: _homeTime(context, 'attendance.check_out', checkOut,
-                        current.timezone)),
-              ]),
-              SizedBox(height: AppSpacing.xs),
-              Text(current.timezone,
-                  style: context.textTheme.bodySmall
-                      ?.copyWith(color: context.appColors.onSuccessContainer)),
-            ])),
+        Semantics(
+            liveRegion: true,
+            child: Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(key.tr(), style: t.body))),
+      if (current case AttendanceRecord(checkOut: final checkOut?)) ...[
+        const SizedBox(height: 14),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(HodorSize.rTile),
+            color: HodorColors.successBg,
+            border: Border.all(color: HodorColors.successBorder),
+          ),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              const IconChip('checkCircle', size: 44, breathe: false),
+              const SizedBox(width: 8),
+              Expanded(
+                  child: _homeTime(context, 'attendance.check_in',
+                      current.checkIn, current.timezone)),
+              const SizedBox(width: 12),
+              Expanded(
+                  child: _homeTime(context, 'attendance.check_out', checkOut,
+                      current.timezone)),
+            ]),
+            const SizedBox(height: 6),
+            Text(current.timezone, style: t.small.copyWith(color: p.muted)),
+          ]),
+        ),
+      ],
       if (state.data.isLoading && snapshot == null)
-        const Center(child: CircularProgressIndicator()),
+        const Padding(
+            padding: EdgeInsets.all(24),
+            child: Center(child: CircularProgressIndicator())),
       if (state.data case RequestFailure(:final failure))
-        Text(failure.message, style: TextStyle(color: colors.error)),
+        Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(failure.message,
+                style: t.small.copyWith(color: p.danger))),
       if (canSubmit || olderOpen != null) ...[
-        SizedBox(height: AppSpacing.sm),
-        Center(
-            child: _workProgress(
-                current,
-                olderOpen,
-                _actionRing(
-                    padding: AppSpacing.ms,
-                    name: 'attendance-outer-ring',
-                    expansion: 0.12,
-                    color: context.appColors.homeTrack.withValues(alpha: 0.25),
-                    child: _actionRing(
-                        padding: AppSpacing.ms,
-                        name: 'attendance-inner-ring',
-                        expansion: 0.06,
-                        color: context.appColors.homeTrack,
-                        child: DecoratedBox(
-                            decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: colors.surfaceContainerLow),
-                            child: Padding(
-                                padding: EdgeInsets.all(AppSpacing.sm),
-                                child: Material(
-                                    color: context.appColors.homeBlue,
-                                    shape: const CircleBorder(),
-                                    child: Semantics(
-                                        label: label.tr(),
-                                        button: true,
-                                        enabled: !state.busy &&
-                                            state.pending == null,
-                                        excludeSemantics: true,
-                                        child: InkWell(
-                                            customBorder: const CircleBorder(),
-                                            onTapDown: state.busy ||
-                                                    state.pending != null ||
-                                                    olderOpen != null
-                                                ? null
-                                                : (_) => _repelRings(),
-                                            onTap: state.busy ||
-                                                    state.pending != null
-                                                ? null
-                                                : olderOpen != null
-                                                    ? () => context.pushNamed(
-                                                            'newRequest',
-                                                            queryParameters: {
-                                                              'attendanceId':
-                                                                  olderOpen.id
-                                                            })
-                                                    : () {
-                                                        _repelRings();
-                                                        ref
-                                                            .read(
-                                                                attendanceProvider
-                                                                    .notifier)
-                                                            .submit();
-                                                      },
-                                            child: SizedBox.square(
-                                                dimension: 120.w,
-                                                child: Center(
-                                                    child: state
-                                                            .action.isLoading
-                                                        ? CircularProgressIndicator(
-                                                            color: context
-                                                                .appColors
-                                                                .onHomeBlue)
-                                                        : Column(
-                                                            mainAxisSize:
-                                                                MainAxisSize.min,
-                                                            children: [
-                                                                Icon(icon,
-                                                                    color: context
-                                                                        .appColors
-                                                                        .onHomeBlue),
-                                                                SizedBox(
-                                                                    height:
-                                                                        AppSpacing
-                                                                            .xs),
-                                                                Text(label.tr(),
-                                                                    textAlign:
-                                                                        TextAlign
-                                                                            .center,
-                                                                    maxLines: 2,
-                                                                    style: context
-                                                                        .textTheme
-                                                                        .titleSmall
-                                                                        ?.copyWith(
-                                                                            color:
-                                                                                context.appColors.onHomeBlue)),
-                                                              ])))))))))))),
-        if (current == null) SizedBox(height: AppSpacing.lg),
+        const SizedBox(height: 10),
+        Center(child: _workProgress(current, olderOpen, rings)),
+        if (current == null) const SizedBox(height: 18),
         if (olderOpen != null)
-          Text('attendance.older_open'
-              .tr(namedArgs: {'date': olderOpen.workDate}))
+          Text(
+              'attendance.older_open'
+                  .tr(namedArgs: {'date': olderOpen.workDate}),
+              textAlign: TextAlign.center,
+              style: t.body)
         else if (current == null)
           Text(
               'attendance.capture_explanation'.tr(namedArgs: {
@@ -256,20 +301,21 @@ class _AttendanceSummaryState extends ConsumerState<AttendanceSummary>
                     snapshot.policy.maxAccuracyMeters.toStringAsFixed(0),
               }),
               textAlign: TextAlign.center,
-              style: context.textTheme.bodySmall
-                  ?.copyWith(color: colors.onSurfaceVariant)),
+              style: t.body.copyWith(fontSize: 14)),
       ],
       if (state.action case RequestFailure(:final failure)) ...[
-        SizedBox(height: AppSpacing.md),
+        const SizedBox(height: 14),
         Text(failure is CaptureFailure ? failure.message.tr() : failure.message,
-            style: TextStyle(color: colors.error)),
+            style: t.small.copyWith(color: p.danger, fontSize: 13)),
         if (failure case CaptureFailure(:final recovery)
-            when recovery != CaptureRecovery.retry)
+            when recovery != CaptureRecovery.retry) ...[
+          const SizedBox(height: 10),
           AppButton(
               label: 'attendance.open_settings'.tr(),
               variant: ButtonVariant.outline,
               onPressed: () =>
                   ref.read(attendanceCaptureProvider).openSettings(recovery)),
+        ],
       ],
     ]);
   }
@@ -277,9 +323,12 @@ class _AttendanceSummaryState extends ConsumerState<AttendanceSummary>
   Widget _homeTime(BuildContext context, String label, DateTime value,
           String timezone) =>
       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label.tr(), style: context.textTheme.bodySmall),
+        Text(label.tr(), style: context.hodorText.label),
+        const SizedBox(height: 2),
         Text(attendanceClock(value, timezone),
-            style: context.textTheme.titleLarge),
+            style: context.hodorText.value.copyWith(
+                fontSize: 18,
+                fontFeatures: const [FontFeature.tabularFigures()])),
       ]);
 
   Widget _workProgress(AttendanceRecord? current, AttendanceRecord? olderOpen,

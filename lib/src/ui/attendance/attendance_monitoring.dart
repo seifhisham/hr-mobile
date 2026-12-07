@@ -385,7 +385,8 @@ class _AttendanceMonitoringState extends ConsumerState<AttendanceMonitoring>
         child: ExcludeSemantics(
             excluding: _detailsOpen,
             child: Container(
-                color: context.colors.surface,
+                // Sits on the HODOR background inside Home's scroll view.
+                color: Colors.transparent,
                 foregroundDecoration: BoxDecoration(
                     color: _detailsOpen
                         ? context.colors.scrim.withValues(alpha: 0.54)
@@ -396,13 +397,14 @@ class _AttendanceMonitoringState extends ConsumerState<AttendanceMonitoring>
                     child: Material(
                         color: deadline != null
                             ? context.appColors.warningContainer
-                            : context.colors.surface,
+                            : Colors.transparent,
                         child: ConstrainedBox(
                             constraints:
                                 BoxConstraints(maxHeight: context.height * 0.4),
                             child: SingleChildScrollView(
-                                padding: EdgeInsets.fromLTRB(AppSpacing.md,
-                                    AppSpacing.sm, AppSpacing.md, 0),
+                                // Home supplies the side padding, so this card
+                                // lines up with the attendance card above.
+                                padding: EdgeInsets.only(top: AppSpacing.sm),
                                 child: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.stretch,

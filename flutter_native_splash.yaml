@@ -1,10 +1,9 @@
-# Brand blue sampled from assets/images/app_logo.png; the white W sits on it
-# with no surrounding box. splash_logo.png is the W alone on a transparent
-# 960x960 canvas (kept inside the 640px circle Android 12+ crops to).
+# The primary Hodour logo sits on its brand blue. The transparent splash
+# artwork fits within the circle Android 12+ uses to mask the image.
 flutter_native_splash:
-  color: "#2054AE"
+  color: "#0021AD"
   image: assets/images/splash_logo.png
   android_12:
-    color: "#2054AE"
+    color: "#0021AD"
     image: assets/images/splash_logo.png
-    icon_background_color: "#2054AE"
+    icon_background_color: "#0021AD"

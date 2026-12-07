@@ -27,11 +27,11 @@ There is no single-request GET, edit, employee reopen, request-types discovery, 
 | Mobile label | Send as `type` | Form |
 | --- | --- | --- |
 | Normal vacation | `leave` | Full-day date range |
-| Sick | `sick` | Full-day date range |
+| Sick | `sick` | Company-local submission date |
 | Unpaid | `unpaid` | Full-day date range |
-| Urgent | `urgent` | Full-day date range |
-| Excuse | `excuse` | Date range, minutes, subtype, assigned shift |
-| Mission | `mission` | Full-day date range |
+| Urgent | `urgent` | Company-local submission date |
+| Excuse | `excuse` | Minutes, subtype, assigned shift on the company-local submission date |
+| Mission | `mission` | Company-local submission date |
 | Personal holiday (existing compatibility type) | `holiday` | Full-day date range |
 | Forgotten check-out | `forgotten-check-out` | Owned open attendance record and proposed departure |
 
@@ -41,7 +41,7 @@ Send lowercase API values, not display labels. There is no request-types endpoin
 
 ```json
 {
-  "type": "sick",
+  "type": "leave",
   "from": "2026-10-05",
   "to": "2026-10-06",
   "reason": "Medical appointment and recovery",
@@ -49,7 +49,7 @@ Send lowercase API values, not display labels. There is no request-types endpoin
 }
 ```
 
-Same schema for `leave`, `sick`, `unpaid`, `urgent`, `mission`, and `holiday`:
+Use this date range schema for `leave`, `unpaid`, and `holiday`. For `sick`, `urgent`, and `mission`, omit both dates. The server returns the company-local submission date as both `from` and `to`.
 
 - `from` and `to`: required real calendar dates, ordered `from <= to`, inclusive range of at most 93 days (`to - from <= 92 days`). `from` cannot be before `employee.startDate`.
 - `reason`: required, trimmed, 5-500 characters. A mobile field labeled Description must still send `reason`.
@@ -61,8 +61,6 @@ Same schema for `leave`, `sick`, `unpaid`, `urgent`, `mission`, and `holiday`:
 ```json
 {
   "type": "excuse",
-  "from": "2026-10-05",
-  "to": "2026-10-05",
   "durationMinutes": 15,
   "excuseType": "leaving-early",
   "shiftId": "<assigned schedule UUID>",
@@ -71,8 +69,8 @@ Same schema for `leave`, `sick`, `unpaid`, `urgent`, `mission`, and `holiday`:
 }
 ```
 
-- Date rules are the same as full-day requests, including the employment start date.
-- `durationMinutes`: required JSON integer, 1-1440, and no longer than the selected shift length. For an overnight shift, compute duration across midnight. Send 15 for the screen label “15 M”; do not send a formatted duration string or decimal hours. A range carries one minutes value, not separately editable durations per date.
+- Omit both date fields. The server uses the submission date in the company timezone and validates the employment start date.
+- `durationMinutes`: required JSON integer, 1-1440, and no longer than the selected shift length. For an overnight shift, compute duration across midnight. Send 15 for the screen label “15 M”; do not send a formatted duration string or decimal hours.
 - `excuseType`: required, one of `leaving-early`, `arriving-late`, `during-shift`.
 - `shiftId`: required existing schedule UUID that must equal the employee's current assigned `scheduleId`. Show the assigned shift name and times, not arbitrary schedule choices. Refresh profile/schedule if HR changed the assignment.
 - `reason`: optional, trimmed, maximum 120 characters; omission defaults to an empty string. It is not required to have 5 characters for Excuse. Show the 120-character limit locally.
@@ -112,7 +110,7 @@ Check decoded file size before encoding and reject unsupported picker formats lo
 }
 ```
 
-Use an owned open record from attendance history. `attendanceId` is a UUID. Proposed departure must include UTC/offset, be at or after recorded check-in, and not be in the future. `reason` is required and trimmed, 5-500 characters. This type does not accept dates, shift/duration, or attachments. Missing/non-owned attendance returns 404; already closed attendance or a duplicate pending/approved correction request returns 409. Approval rechecks the current attendance record; it can fail if the record was closed meanwhile. Approval creates an audited attendance correction, not GPS/photo evidence.
+Use an owned open record from attendance history. `attendanceId` is a UUID. Ask for departure time only. Combine it with the record date in the record timezone, including next-day departures on overnight shifts, and send the resulting ISO timestamp with UTC or an explicit offset. `reason` is required and trimmed, 5-500 characters. This type does not accept dates, shift/duration, or attachments. Missing/non-owned attendance returns 404; already closed attendance or a duplicate pending/approved correction request returns 409. Approval rechecks the current attendance record; it can fail if the record was closed meanwhile. Approval creates an audited attendance correction, not GPS/photo evidence.
 
 ### Overlap, duplicates, and submission recovery
 
@@ -182,7 +180,7 @@ Pending and approved requests reserve their dates/attendance reference; rejected
 - Two overlapping Excuses conflict when both shift ID and subtype match. Different subtypes may coexist but share the monthly allowance.
 - Forgotten check-out requests conflict only with pending/approved forgotten check-out requests for the same attendance ID, not with time-off ranges.
 
-Excuse has a shared limit of **240 minutes and at most 3 pending/approved requests per requested calendar month** across all subtypes. Exactly 240 minutes and 3 requests are allowed. `durationMinutes` is charged for every date, including non-working dates in the requested range. A cross-month request counts once in each affected month; minutes split according to dates.
+Excuse has a shared limit of **240 minutes and at most 3 pending/approved requests per requested calendar month** across all subtypes. Exactly 240 minutes and 3 requests are allowed. New excuses use the submission date. Historical cross-month ranges count once in each affected month and split minutes by date.
 
 Example: 60 minutes per day from October 31 through November 2 reserves 60 minutes/one request in October and 120 minutes/one request in November. Rejection or withdrawal releases the reservation. Manager rejection alone keeps the overall request pending and does not release it. Approval rechecks allowance excluding the request itself.
 

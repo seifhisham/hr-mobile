@@ -30,7 +30,7 @@ class _NewRequestScreenState extends ConsumerState<NewRequestScreen>
   final _reasonFocus = FocusNode();
   String _type = 'leave', _excuseType = 'leaving-early';
   String? _attendanceId, _errorKey, _createdId;
-  DateTime? _from, _to, _departureDate, _departure;
+  DateTime? _from, _to, _departure;
   TimeOfDay? _departureTime;
   List<DateTime> _instants = [];
   final List<RequestAttachment> _attachments = [];
@@ -102,12 +102,16 @@ class _NewRequestScreenState extends ConsumerState<NewRequestScreen>
     final record = _record(ref.read(attendanceProvider));
     _departure = null;
     _instants = [];
-    if (_departureDate == null || _departureTime == null || record == null) {
+    if (_departureTime == null || record == null) {
       return;
     }
     try {
-      _instants = departureInstants(_departureDate!, _departureTime!.hour,
-          _departureTime!.minute, record.timezone);
+      final time = _departureTime!;
+      _instants = departureInstants(
+          forgottenDepartureDate(record, time.hour, time.minute),
+          time.hour,
+          time.minute,
+          record.timezone);
       if (_instants.length == 1) _departure = _instants.single;
       _errorKey = _instants.isEmpty ? 'requests.nonexistent_time' : null;
     } on tz.LocationNotFoundException {
@@ -150,12 +154,14 @@ class _NewRequestScreenState extends ConsumerState<NewRequestScreen>
           proposedCheckOut: _departure!,
           reason: _reason.text);
     }
-    if (_from == null || _to == null) {
+    final sameDay = sameDayRequestTypes.contains(_type);
+    if (!sameDay && (_from == null || _to == null)) {
       _errorKey = 'requests.range_invalid';
       return null;
     }
-    final from = DateFormat('yyyy-MM-dd').format(_from!),
-        to = DateFormat('yyyy-MM-dd').format(_to!);
+    final dateFormat = DateFormat('yyyy-MM-dd', 'en');
+    final from = sameDay ? user.today : dateFormat.format(_from!);
+    final to = sameDay ? from : dateFormat.format(_to!);
     if (_type == 'excuse') {
       final minutes = int.tryParse(_minutes.text.trim());
       if (minutes == null) {
@@ -278,11 +284,13 @@ class _NewRequestScreenState extends ConsumerState<NewRequestScreen>
   Widget _pair(Widget first, Widget second) =>
       LayoutBuilder(builder: (context, box) {
         if (_narrow(context, box.maxWidth)) {
-          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            first,
-            SizedBox(height: AppSpacing.md),
-            second,
-          ]);
+          return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                first,
+                SizedBox(height: AppSpacing.md),
+                second,
+              ]);
         }
         return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(child: first),
@@ -326,7 +334,6 @@ class _NewRequestScreenState extends ConsumerState<NewRequestScreen>
                 ],
                 onChanged: (value) => setState(() {
                       _attendanceId = value;
-                      _departureDate = null;
                       _departureTime = null;
                       _updateDeparture();
                     })),
@@ -338,26 +345,14 @@ class _NewRequestScreenState extends ConsumerState<NewRequestScreen>
                   icon: Icons.login_rounded,
                   label: 'attendance.check_in'.tr(),
                   value: requestTime(record.checkIn, record.timezone)),
-              _pair(
-                  AppDatePicker(
-                      label: 'requests.departure_date'.tr(),
-                      hint: 'requests.choose_date'.tr(),
-                      value: _departureDate,
-                      firstDate: DateTime(1),
-                      lastDate: DateTime(9999, 12, 31),
-                      enabled: !disabled,
-                      onChanged: (date) => setState(() {
-                            _departureDate = date;
-                            _updateDeparture();
-                          })),
-                  AppTimePicker(
-                      label: 'requests.departure_time'.tr(),
-                      value: _departureTime,
-                      enabled: !disabled,
-                      onChanged: (time) => setState(() {
-                            _departureTime = time;
-                            _updateDeparture();
-                          }))),
+              AppTimePicker(
+                  label: 'requests.departure_time'.tr(),
+                  value: _departureTime,
+                  enabled: !disabled,
+                  onChanged: (time) => setState(() {
+                        _departureTime = time;
+                        _updateDeparture();
+                      })),
               SizedBox(height: AppSpacing.sm),
               Text(
                   'requests.timezone_notice'
@@ -462,7 +457,8 @@ class _NewRequestScreenState extends ConsumerState<NewRequestScreen>
               RequestFact(
                   icon: Icons.schedule_rounded,
                   label: 'requests.shift'.tr(),
-                  value: '${schedule.name}: ${schedule.start} – ${schedule.end}'),
+                  value:
+                      '${schedule.name}: ${schedule.start} – ${schedule.end}'),
             Text('requests.excuse_type'.tr(),
                 style: context.textTheme.labelMedium
                     ?.copyWith(color: context.colors.onSurfaceVariant)),
@@ -474,8 +470,8 @@ class _NewRequestScreenState extends ConsumerState<NewRequestScreen>
                 ('during-shift', Icons.schedule_rounded),
               ])
                 AppChip(
-                    label:
-                        'requests.excuse_types.${type.replaceAll('-', '_')}'.tr(),
+                    label: 'requests.excuse_types.${type.replaceAll('-', '_')}'
+                        .tr(),
                     avatar: Icon(icon, size: 18),
                     selected: _excuseType == type,
                     onSelected: disabled
@@ -512,7 +508,8 @@ class _NewRequestScreenState extends ConsumerState<NewRequestScreen>
         button: true,
         enabled: !disabled,
         child: Material(
-            color: context.colors.surfaceContainerHighest.withValues(alpha: 0.5),
+            color:
+                context.colors.surfaceContainerHighest.withValues(alpha: 0.5),
             borderRadius: AppBorders.md,
             clipBehavior: Clip.antiAlias,
             child: InkWell(
@@ -590,7 +587,6 @@ class _NewRequestScreenState extends ConsumerState<NewRequestScreen>
         _from = null;
         _to = null;
         _departure = null;
-        _departureDate = null;
         _departureTime = null;
         _attendanceId = null;
         _instants = [];
@@ -645,9 +641,14 @@ class _NewRequestScreenState extends ConsumerState<NewRequestScreen>
                                     }),
                                 gap,
                                 if (_type == 'forgotten-check-out')
-                                  ..._forgottenSection(state, attendance, record)
+                                  ..._forgottenSection(
+                                      state, attendance, record)
                                 else ...[
-                                  ..._datesSection(state),
+                                  if (sameDayRequestTypes.contains(_type))
+                                    RequestNotice(
+                                        message: 'requests.same_day'.tr())
+                                  else
+                                    ..._datesSection(state),
                                   if (_type == 'excuse') ...[
                                     gap,
                                     ..._excuseSection(user, state),

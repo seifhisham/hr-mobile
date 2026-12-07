@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../../../../../imports/imports.dart';
 
 /// Breakpoint labels used by [AppResponsiveBuilder].
@@ -5,6 +7,28 @@ enum AppBreakpoint {
   mobile,
   tablet,
   desktop,
+}
+
+/// Size limits for displays wider than a regular phone, such as iPhone Duo.
+abstract final class AppLayout {
+  /// Widest readable column for page content and the navigation dock.
+  static const double contentMaxWidth = 640;
+
+  /// Largest shortest side that keeps the phone design's original scaling.
+  static const double phoneMaxShortestSide = 430;
+
+  /// Upper limit for ScreenUtil scaling on wider displays.
+  static const double maxScale = 1.2;
+
+  /// Design size that keeps ScreenUtil within [maxScale] on wider displays.
+  static Size designSizeFor(Size screen, Size base) {
+    if (screen.shortestSide <= phoneMaxShortestSide) return base;
+    return Size(
+      math.max(base.width, screen.width / maxScale),
+      // ScreenUtil's split-screen mode measures at least 700 logical pixels.
+      math.max(base.height, math.max(screen.height, 700) / maxScale),
+    );
+  }
 }
 
 /// Builds different layouts from viewport width breakpoints.

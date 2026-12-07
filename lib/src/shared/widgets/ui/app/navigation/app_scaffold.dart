@@ -41,8 +41,34 @@ class AppScaffold extends StatelessWidget {
     final useCupertino = platform != null
         ? platform == AppPlatformStyle.cupertino
         : context.isCupertinoUi;
-    final colors = context.colors;
-    final bg = backgroundColor ?? colors.surface;
+    // Without an explicit colour every page paints the HODOR background.
+    final paintBackground = backgroundColor == null;
+    final bg = backgroundColor ?? Colors.transparent;
+    Widget withBackground(Widget page) => paintBackground
+        ? Stack(
+            fit: StackFit.expand,
+            children: [const HodorBackground(), page],
+          )
+        : page;
+    // The tree shape stays constant so a fold or rotation preserves page state.
+    final body = Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: AppLayout.contentMaxWidth),
+        child: SizedBox.expand(child: this.body),
+      ),
+    );
+    final bottomNavigationBar = this.bottomNavigationBar == null
+        ? null
+        : Align(
+            alignment: Alignment.bottomCenter,
+            heightFactor: 1,
+            child: ConstrainedBox(
+              constraints:
+                  const BoxConstraints(maxWidth: AppLayout.contentMaxWidth),
+              child: this.bottomNavigationBar,
+            ),
+          );
 
     if (useCupertino) {
       final navigationBar = appBar == null
@@ -76,16 +102,16 @@ class AppScaffold extends StatelessWidget {
                 left: 0,
                 right: 0,
                 bottom: 0,
-                child: bottomNavigationBar!,
+                child: bottomNavigationBar,
               ),
           ],
         );
       }
 
-      return page;
+      return withBackground(page);
     }
 
-    return Scaffold(
+    return withBackground(Scaffold(
       appBar: appBar,
       body: body,
       extendBody: extendBody,
@@ -95,6 +121,6 @@ class AppScaffold extends StatelessWidget {
       endDrawer: endDrawer,
       backgroundColor: bg,
       resizeToAvoidBottomInset: resizeToAvoidBottomInset,
-    );
+    ));
   }
 }

@@ -182,22 +182,22 @@ class AppDropdown<T> extends StatelessWidget {
       );
     }
 
+    final p = context.hodor;
+    final selectRadius = BorderRadius.circular(18);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (label != null) ...[
-        Text(label!,
-            style: tt.labelLarge?.copyWith(color: cs.onSurfaceVariant)),
+        Text(label!, style: context.hodorText.label.copyWith(fontSize: 13)),
         SizedBox(height: AppSpacing.sm),
       ],
       DropdownButtonFormField<T>(
         key: ValueKey(value),
         isExpanded: true,
         initialValue: value,
-        dropdownColor: cs.surfaceContainerLow,
-        borderRadius: AppBorders.card,
+        dropdownColor: cs.surfaceContainer,
+        borderRadius: BorderRadius.circular(18),
         menuMaxHeight: MediaQuery.sizeOf(context).height * 0.5,
-        icon: Icon(Icons.expand_more_rounded, color: cs.onSurfaceVariant),
-        style: tt.bodyLarge
-            ?.copyWith(color: cs.onSurface, fontWeight: FontWeight.w500),
+        icon: HodorIcon('chev', size: 18, color: p.text),
+        style: context.hodorText.value.copyWith(fontSize: 15),
         selectedItemBuilder: (context) => [
           for (final item in items)
             Text(item.label, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -217,7 +217,7 @@ class AppDropdown<T> extends StatelessWidget {
                                 : cs.onSurfaceVariant))),
                 SizedBox(width: AppSpacing.sm),
                 if (item.value == value)
-                  Icon(Icons.check_rounded, color: cs.primary),
+                  const Icon(Icons.check_rounded, color: HodorColors.sky),
               ]),
             ),
         ],
@@ -226,22 +226,21 @@ class AppDropdown<T> extends StatelessWidget {
           isDense: true,
           hintText: hint,
           filled: true,
-          fillColor: cs.surfaceContainerLow,
-          contentPadding: EdgeInsets.symmetric(
-              horizontal: AppSpacing.md, vertical: AppSpacing.md),
+          fillColor: p.isDark
+              ? Colors.white.withValues(alpha: .05)
+              : Colors.white.withValues(alpha: .85),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
           enabledBorder: OutlineInputBorder(
-              borderRadius: AppBorders.input,
-              borderSide: BorderSide(
-                  color: cs.brightness == Brightness.dark
-                      ? cs.outline
-                      : cs.outlineVariant.withValues(alpha: 0.5))),
+              borderRadius: selectRadius,
+              borderSide: BorderSide(color: p.fieldBorder)),
           focusedBorder: OutlineInputBorder(
-              borderRadius: AppBorders.input,
-              borderSide: BorderSide(color: cs.primary)),
+              borderRadius: selectRadius,
+              borderSide: const BorderSide(color: HodorColors.sky, width: 1.5)),
           disabledBorder: OutlineInputBorder(
-              borderRadius: AppBorders.input,
+              borderRadius: selectRadius,
               borderSide:
-                  BorderSide(color: cs.outlineVariant.withValues(alpha: 0.3))),
+                  BorderSide(color: p.fieldBorder.withValues(alpha: .4))),
         ),
       ),
     ]);

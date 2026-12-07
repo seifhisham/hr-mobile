@@ -48,7 +48,12 @@ class AppCard extends StatelessWidget {
     final cs = context.theme.colorScheme;
     final tt = context.theme.textTheme;
 
-    final cardColor = color ?? cs.surfaceContainerLow;
+    final p = context.hodor;
+    // Default and surface colours render as HODOR glass; the home blue renders
+    // as the hero gradient; any other colour stays a tinted surface.
+    final glass =
+        color == null || color == cs.surface || color == cs.surfaceContainerLow;
+    final hero = color == context.appColors.homeBlue;
 
     final Widget content = Column(
       mainAxisSize: MainAxisSize.min,
@@ -103,24 +108,46 @@ class AppCard extends StatelessWidget {
       ],
     );
 
+    final radius =
+        BorderRadius.circular(hero ? HodorSize.rHero : HodorSize.rTile);
+    final body = hero
+        ? DefaultTextStyle.merge(
+            style: const TextStyle(color: HodorColors.onHero),
+            child: IconTheme.merge(
+                data: const IconThemeData(color: HodorColors.onHero),
+                child: content))
+        : content;
     return Container(
       margin: margin,
       decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: AppBorders.card,
-        border: showShadow
-            ? null
-            : Border.all(color: cs.outlineVariant, width: 1),
-        boxShadow: showShadow ? AppShadows.card : AppShadows.none,
+        borderRadius: radius,
+        boxShadow: [
+          BoxShadow(
+            color: hero ? const Color(0x590030FF) : p.cardShadow,
+            blurRadius: showShadow || hero ? 50 : 30,
+            offset: Offset(0, showShadow || hero ? 22 : 14),
+          ),
+        ],
       ),
-      clipBehavior: Clip.antiAlias,
-      child: onTap != null
-          ? InkWell(
-              onTap: onTap,
-              borderRadius: AppBorders.card,
-              child: content,
-            )
-          : content,
+      child: HodorPressable(
+        onTap: onTap,
+        borderRadius: radius,
+        child: Container(
+          decoration: BoxDecoration(
+            gradient: glass
+                ? p.glass
+                : hero
+                    ? p.hero
+                    : null,
+            color: glass || hero ? null : color,
+            borderRadius: radius,
+            border: Border.all(
+                color: hero ? const Color(0x38FFFFFF) : p.glassBorder),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: body,
+        ),
+      ),
     );
   }
 }

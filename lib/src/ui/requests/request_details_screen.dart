@@ -91,7 +91,9 @@ class _RequestDetailsScreenState extends ConsumerState<RequestDetailsScreen>
         RequestFact(
             icon: Icons.date_range_outlined,
             label: 'requests.dates'.tr(),
-            value: '${item.from} – ${item.to}'),
+            value: item.from == item.to
+                ? item.from!
+                : '${item.from} – ${item.to}'),
       if (item.durationMinutes != null)
         RequestFact(
             icon: Icons.timelapse_rounded,
@@ -266,8 +268,9 @@ class _RequestDetailsScreenState extends ConsumerState<RequestDetailsScreen>
                                   submitted:
                                       requestTime(item.submittedAt, timezone),
                                   timezone: timezone,
-                                  employeeName:
-                                      widget.managed ? item.employeeName : null),
+                                  employeeName: widget.managed
+                                      ? item.employeeName
+                                      : null),
                               gap,
                               RequestPanel(
                                   title: 'requests.information'.tr(),

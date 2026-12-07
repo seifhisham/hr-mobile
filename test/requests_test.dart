@@ -224,13 +224,20 @@ void main() {
       final request = DateRangeRequest(
           type: type,
           from: '2026-10-05',
-          to: '2026-10-06',
+          to: sameDayRequestTypes.contains(type) ? '2026-10-05' : '2026-10-06',
           reason: '  Personal appointment  ');
-      expect(request.toJson().keys.toSet(), {'type', 'from', 'to', 'reason'});
+      expect(request.toJson().keys.toSet(), {
+        'type',
+        'reason',
+        if (!sameDayRequestTypes.contains(type)) ...{'from', 'to'},
+      });
       expect(request.validate(user), isNull);
       expect(
-          EmployeeRequest.fromJson(requestJson(input: request))
-              .matches(request),
+          EmployeeRequest.fromJson({
+            ...requestJson(input: request),
+            'from': request.from,
+            'to': request.to,
+          }).matches(request),
           isTrue);
     }
     final excuse = ExcuseRequest(
@@ -240,33 +247,30 @@ void main() {
         excuseType: 'arriving-late',
         shiftId: user.schedule!.id);
     expect(excuse.validate(user), isNull);
-    expect(excuse.toJson().keys.toSet(), {
-      'type',
-      'from',
-      'to',
-      'durationMinutes',
-      'excuseType',
-      'shiftId',
-      'reason'
+    expect(excuse.toJson().keys.toSet(),
+        {'type', 'durationMinutes', 'excuseType', 'shiftId', 'reason'});
+    final attendance = AttendanceRecord.fromJson({
+      ...recordJson(),
+      'checkIn': '2026-10-05T07:00:00Z',
+      'schedule': {...schedules.first, 'start': '10:00', 'end': '18:00'},
     });
-    final attendance = AttendanceRecord.fromJson(recordJson());
     final forgotten = ForgottenCheckOutRequest(
         attendanceId: attendance.id,
         proposedCheckOut: attendance.checkIn.add(const Duration(hours: 1)),
         reason: 'Forgot departure');
     expect(forgotten.toJson().keys.toSet(),
         {'type', 'attendanceId', 'proposedCheckOut', 'reason'});
-    for (final departure in [DateTime.utc(1899), DateTime.utc(2101)]) {
-      final request = ForgottenCheckOutRequest(
-          attendanceId: attendance.id,
-          proposedCheckOut: departure,
-          reason: 'Forgot departure');
-      expect(
-          request.validate(user,
-              attendance: attendance, now: DateTime.utc(2026, 10, 7)),
-          isNull);
-      expect(request.toJson()['proposedCheckOut'], departure.toIso8601String());
-    }
+    tzdata.initializeTimeZones();
+    expect(forgottenDepartureDate(attendance, 15, 0),
+        DateTime.parse('${attendance.workDate}T00:00:00Z'));
+    final overnight = AttendanceRecord.fromJson({
+      ...recordJson(),
+      'workDate': '2026-10-04',
+      'checkIn': '2026-10-04T19:00:00Z',
+      'schedule': {...schedules.first, 'start': '22:00', 'end': '06:00'},
+    });
+    expect(forgottenDepartureDate(overnight, 23, 0), DateTime.utc(2026, 10, 4));
+    expect(forgottenDepartureDate(overnight, 6, 0), DateTime.utc(2026, 10, 5));
     expect(
         forgotten.validate(user,
             attendance: AttendanceRecord.fromJson(recordJson(closed: true))),

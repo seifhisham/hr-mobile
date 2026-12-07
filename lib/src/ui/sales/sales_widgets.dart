@@ -24,17 +24,15 @@ class SalesNotice extends StatelessWidget {
   final IconData icon;
   @override
   Widget build(BuildContext context) => Container(
-      padding: EdgeInsets.all(AppSpacing.md),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-          color: context.colors.secondaryContainer,
-          borderRadius: AppBorders.card),
+          color: HodorColors.sky.withValues(alpha: .07),
+          borderRadius: BorderRadius.circular(HodorSize.rField),
+          border: Border.all(color: HodorColors.sky.withValues(alpha: .22))),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(icon, color: context.colors.onSecondaryContainer),
-        SizedBox(width: AppSpacing.sm),
-        Expanded(
-            child: Text(text,
-                style: context.textTheme.bodyMedium
-                    ?.copyWith(color: context.colors.onSecondaryContainer))),
+        ExcludeSemantics(child: Icon(icon, color: HodorColors.sky)),
+        const SizedBox(width: 12),
+        Expanded(child: Text(text, style: context.hodorText.body)),
       ]));
 }
 
@@ -42,41 +40,13 @@ class SalesStatus extends StatelessWidget {
   const SalesStatus({super.key, required this.status});
   final String status;
   @override
-  Widget build(BuildContext context) {
-    final (background, foreground, icon) = switch (status) {
-      'verified' => (
-          context.appColors.successContainer ?? context.colors.primaryContainer,
-          context.appColors.onSuccessContainer ??
-              context.colors.onPrimaryContainer,
-          Icons.check_circle_outline
-        ),
-      'returned' => (
-          context.colors.errorContainer,
-          context.colors.onErrorContainer,
-          Icons.edit_note_rounded
-        ),
-      _ => (
-          context.colors.secondaryContainer,
-          context.colors.onSecondaryContainer,
-          Icons.schedule_outlined
-        ),
-    };
-    return Container(
-      padding: EdgeInsets.symmetric(
-          horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
-      decoration: BoxDecoration(color: background, borderRadius: AppBorders.lg),
-      child: Wrap(
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: AppSpacing.xs,
-          children: [
-            ExcludeSemantics(
-                child: Icon(icon, color: foreground, size: AppSpacing.ml)),
-            Text(salesStatusLabel(status),
-                style:
-                    context.textTheme.labelLarge?.copyWith(color: foreground)),
-          ]),
-    );
-  }
+  Widget build(BuildContext context) => HodorBadge(
+      label: salesStatusLabel(status),
+      tone: switch (status) {
+        'verified' => HodorTone.success,
+        'returned' => HodorTone.danger,
+        _ => HodorTone.late,
+      });
 }
 
 class SalesSectionHeading extends StatelessWidget {
@@ -88,27 +58,33 @@ class SalesSectionHeading extends StatelessWidget {
       header: true,
       child: Row(children: [
         if (icon != null) ...[
-          ExcludeSemantics(child: Icon(icon, color: context.colors.primary)),
-          SizedBox(width: AppSpacing.sm),
+          ExcludeSemantics(child: Icon(icon, color: HodorColors.sky)),
+          const SizedBox(width: 10),
         ],
         Expanded(
             child: Text(title,
-                style: context.textTheme.titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w600))),
+                style: context.hodorText.h2.copyWith(fontSize: 24))),
       ]));
 }
 
+/// Gradient tile with a Material icon, matching the HODOR icon chip.
 class SalesIconTile extends StatelessWidget {
   const SalesIconTile({super.key, required this.icon});
   final IconData icon;
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
           child: Container(
-        padding: EdgeInsets.all(AppSpacing.ms),
+        width: 44,
+        height: 44,
         decoration: BoxDecoration(
-            color: context.colors.primaryContainer,
-            borderRadius: AppBorders.lg),
-        child: Icon(icon, color: context.colors.onPrimaryContainer),
+          gradient: HodorGradients.chip,
+          borderRadius: BorderRadius.circular(13),
+          border: Border.all(color: const Color(0x59FFFFFF), width: .8),
+          boxShadow: const [
+            BoxShadow(color: Color(0x8000B4FF), blurRadius: 14)
+          ],
+        ),
+        child: Icon(icon, color: Colors.white, size: 24),
       ));
 }
 
@@ -325,8 +301,8 @@ class SalesPerformanceCard extends StatelessWidget {
                   child: Text(
                       'sales.target_currency_hint'
                           .tr(namedArgs: {'currency': currency}),
-                      style: context.textTheme.bodySmall?.copyWith(
-                          color: context.colors.onSurfaceVariant))),
+                      style: context.textTheme.bodySmall
+                          ?.copyWith(color: context.colors.onSurfaceVariant))),
             SizedBox(height: AppSpacing.sm),
             if (percentage != null) ...[
               Text(
@@ -373,13 +349,11 @@ class SalesActivityCard extends StatelessWidget {
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                  Text(item.clientName,
-                      style: context.textTheme.titleSmall
-                          ?.copyWith(fontWeight: FontWeight.w700)),
+                  Text(item.clientName, style: context.hodorText.value),
                   SizedBox(height: AppSpacing.xxs),
                   Text('${salesKindLabel(item.kind)} · ${item.activityDate}',
-                      style: context.textTheme.bodySmall
-                          ?.copyWith(color: muted)),
+                      style:
+                          context.textTheme.bodySmall?.copyWith(color: muted)),
                 ])),
             Icon(
                 Directionality.of(context) == TextDirection.rtl
@@ -407,7 +381,6 @@ class SalesActivityCard extends StatelessWidget {
         ]));
   }
 }
-
 
 class SalesDetailFields extends StatelessWidget {
   const SalesDetailFields(

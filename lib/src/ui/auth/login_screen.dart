@@ -2,7 +2,6 @@ import 'package:hodour/src/imports/imports.dart';
 import '../../shared/widgets/app_logo.dart';
 import '../../shared/widgets/privacy_policy_button.dart';
 import 'providers/auth_provider.dart';
-import '../../theme/theme_toggle_button.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -31,6 +30,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         password: _password.text);
   }
 
+  String? _validateCompanyCode(String? value) =>
+      RegExp(r'^[a-z0-9][a-z0-9-]{1,62}$')
+              .hasMatch(value?.trim().toLowerCase() ?? '')
+          ? null
+          : 'auth.company_code_invalid'.tr();
+
   String? _validateEmail(String? value) {
     final email = value?.trim() ?? '';
     if (email.isEmpty) return 'auth.email_required'.tr();
@@ -48,11 +53,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(authControllerProvider);
+    final p = context.hodor;
+    final t = context.hodorText;
     return AppScaffold(
         body: SafeArea(
             child: Center(
                 child: SingleChildScrollView(
-      padding: EdgeInsets.all(AppSpacing.lg.w),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
       child: AutofillGroup(
           child: Form(
               key: _form,
@@ -60,68 +67,94 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Align(
-                      alignment: AlignmentDirectional.centerEnd,
-                      child: ThemeToggleButton()),
                   Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: AppLogo(size: AppSpacing.xxxl + AppSpacing.md)),
-                  SizedBox(height: AppSpacing.xl),
-                  Text('design.portal'.tr(),
-                      style: context.textTheme.labelLarge
-                          ?.copyWith(color: context.colors.primary)),
-                  SizedBox(height: AppSpacing.md),
-                  Text('auth.log_in'.tr(),
-                      style: context.textTheme.headlineLarge),
-                  SizedBox(height: AppSpacing.sm.h),
-                  Text('auth.log_in_subtitle'.tr(),
-                      style: context.textTheme.bodyLarge
-                          ?.copyWith(color: context.colors.onSurfaceVariant)),
-                  SizedBox(height: AppSpacing.xl.h),
-                  AppTextField(
-                      label: 'auth.company_code'.tr(),
-                      controller: _workspace,
-                      enabled: !state.isLoading,
-                      textInputAction: TextInputAction.next,
-                      validator: (value) => RegExp(r'^[a-z0-9][a-z0-9-]{1,62}$')
-                              .hasMatch(value?.trim().toLowerCase() ?? '')
-                          ? null
-                          : 'auth.company_code_invalid'.tr()),
-                  SizedBox(height: AppSpacing.md.h),
-                  AppTextField(
-                      label: 'auth.email'.tr(),
-                      controller: _email,
-                      enabled: !state.isLoading,
-                      keyboardType: TextInputType.emailAddress,
-                      textInputAction: TextInputAction.next,
-                      autofillHints: const [AutofillHints.username],
-                      validator: _validateEmail),
-                  SizedBox(height: AppSpacing.md.h),
-                  AppPasswordField(
-                      label: 'auth.password'.tr(),
-                      controller: _password,
-                      enabled: !state.isLoading,
-                      textInputAction: TextInputAction.done,
-                      autofillHints: const [AutofillHints.password],
-                      validator: _validatePassword,
-                      onFieldSubmitted: (_) => _submit()),
-                  SizedBox(height: AppSpacing.lg.h),
-                  if (state case RequestFailure(:final failure)) ...[
-                    Semantics(
-                        liveRegion: true,
-                        child: Text(failure.message,
-                            style: TextStyle(color: context.colors.error))),
-                    SizedBox(height: AppSpacing.md.h),
-                  ],
-                  AppButton(
-                      label: 'auth.sign_in'.tr(),
-                      isFullWidth: true,
-                      isLoading: state.isLoading,
-                      onPressed: state.isLoading ? null : _submit),
-                  SizedBox(height: AppSpacing.lg.h),
-                  Text('auth.contact_hr'.tr(), textAlign: TextAlign.center),
-                  SizedBox(height: AppSpacing.md.h),
-                  const PrivacyPolicyButton(),
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Semantics(
+                      label: 'Hodour',
+                      image: true,
+                      child: const AppLogo(size: 54),
+                    ),
+                  ).riseIn(0),
+                  const SizedBox(height: 26),
+                  GlassCard(
+                    radius: 34,
+                    padding: const EdgeInsets.fromLTRB(20, 26, 20, 24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        GradientText('design.portal'.tr(),
+                            style: t.label.copyWith(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 1.2)),
+                        const SizedBox(height: 8),
+                        Semantics(
+                          header: true,
+                          child: Text('auth.log_in'.tr(),
+                              style: t.h1.copyWith(fontSize: 36)),
+                        ),
+                        const SizedBox(height: 8),
+                        Text('auth.log_in_subtitle'.tr(),
+                            style:
+                                t.body.copyWith(fontSize: 15, color: p.muted)),
+                        const SizedBox(height: 22),
+                        HodorField(
+                            label: 'auth.company_code'.tr(),
+                            icon: 'building',
+                            controller: _workspace,
+                            enabled: !state.isLoading,
+                            textInputAction: TextInputAction.next,
+                            validator: _validateCompanyCode),
+                        const SizedBox(height: 14),
+                        HodorField(
+                            label: 'auth.email'.tr(),
+                            icon: 'mail',
+                            controller: _email,
+                            enabled: !state.isLoading,
+                            keyboardType: TextInputType.emailAddress,
+                            textInputAction: TextInputAction.next,
+                            autofillHints: const [AutofillHints.username],
+                            validator: _validateEmail),
+                        const SizedBox(height: 14),
+                        HodorField(
+                            label: 'auth.password'.tr(),
+                            icon: 'lock',
+                            password: true,
+                            controller: _password,
+                            enabled: !state.isLoading,
+                            textInputAction: TextInputAction.done,
+                            autofillHints: const [AutofillHints.password],
+                            validator: _validatePassword,
+                            onFieldSubmitted: (_) => _submit()),
+                        const SizedBox(height: 22),
+                        if (state case RequestFailure(:final failure)) ...[
+                          Semantics(
+                              liveRegion: true,
+                              child: Text(failure.message,
+                                  style: t.small.copyWith(
+                                      color: p.danger,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700))),
+                          const SizedBox(height: 14),
+                        ],
+                        AppButton(
+                          label: 'auth.sign_in'.tr(),
+                          isFullWidth: true,
+                          height: ButtonSize.large,
+                          isLoading: state.isLoading,
+                          suffixIcon: GradientButton.arrowCircle(),
+                          onPressed: state.isLoading ? null : _submit,
+                        ),
+                      ],
+                    ),
+                  ).riseIn(1),
+                  const SizedBox(height: 24),
+                  Text('auth.contact_hr'.tr(),
+                          textAlign: TextAlign.center,
+                          style: t.body.copyWith(fontSize: 14))
+                      .riseIn(2),
+                  const SizedBox(height: 6),
+                  const PrivacyPolicyButton().riseIn(3),
                 ],
               ))),
     ))));

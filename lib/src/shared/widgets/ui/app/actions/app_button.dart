@@ -76,6 +76,27 @@ class AppButton extends StatelessWidget {
       ButtonSize.large => 16.sp,
     };
 
+    final p = context.hodor;
+    if (!useCupertino &&
+        color == null &&
+        (variant == ButtonVariant.primary || variant == ButtonVariant.danger)) {
+      return SizedBox(
+        width: isFullWidth ? double.infinity : buttonWidth,
+        child: GradientButton(
+          label: label,
+          onPressed: isDisabled ? null : onPressed,
+          isLoading: isLoading,
+          leading: prefixIcon,
+          trailing: suffixIcon,
+          danger: variant == ButtonVariant.danger,
+          height: buttonHeight < kMinInteractiveDimension
+              ? kMinInteractiveDimension
+              : buttonHeight,
+          fontSize: fontSize + 1,
+        ),
+      );
+    }
+
     final (bg, fg, border) = switch (variant) {
       ButtonVariant.primary => (
           color ?? cs.primary,
@@ -83,20 +104,16 @@ class AppButton extends StatelessWidget {
           null
         ),
       ButtonVariant.secondary => (
-          cs.secondaryContainer,
-          textColor ?? cs.onSecondaryContainer,
-          null,
+          p.chipFill,
+          textColor ?? p.text,
+          BorderSide(color: p.chipBorder),
         ),
       ButtonVariant.outline => (
-          Colors.transparent,
-          textColor ?? cs.primary,
-          BorderSide(color: cs.outline, width: 1.5),
+          p.chipFill,
+          textColor ?? p.text,
+          BorderSide(color: p.chipBorder),
         ),
-      ButtonVariant.ghost => (
-          Colors.transparent,
-          textColor ?? cs.primary,
-          null
-        ),
+      ButtonVariant.ghost => (Colors.transparent, textColor ?? p.link, null),
       ButtonVariant.danger => (cs.error, textColor ?? cs.onError, null),
       ButtonVariant.success => (
           appColors.success,
@@ -133,7 +150,7 @@ class AppButton extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: fontSize,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w800,
                     color: isDisabled ? fg.withValues(alpha: 0.5) : fg,
                   ),
                 )),
@@ -174,13 +191,8 @@ class AppButton extends StatelessWidget {
                     padding:
                         EdgeInsets.symmetric(horizontal: horizontalPadding),
                     shape: border != null
-                        ? RoundedRectangleBorder(
-                            borderRadius: AppBorders.button,
-                            side: border,
-                          )
-                        : const RoundedRectangleBorder(
-                            borderRadius: AppBorders.button,
-                          ),
+                        ? StadiumBorder(side: border)
+                        : const StadiumBorder(),
                   ),
                   child: child,
                 )),

@@ -38,17 +38,10 @@ void main() {
       buildDarkTheme(primaryColorHex: '#2457A7'),
     ]) {
       final colors = theme.colorScheme;
-      final brand = theme.extension<AppColorsExtension>()!;
-      expect(theme.appBarTheme.backgroundColor, brand.homeBlue);
-      expect(theme.appBarTheme.foregroundColor, brand.onHomeBlue);
-      expect(theme.appBarTheme.titleTextStyle?.color, brand.onHomeBlue);
-      expect(colors.primaryContainer, brand.homeTrack);
-      expect(colors.secondaryContainer, brand.homeTrack);
-      expect(
-          colors.primary,
-          theme.brightness == Brightness.light
-              ? brand.homeBlue
-              : brand.homeProgress);
+      // HODOR: app bars are transparent over the page background.
+      expect(theme.appBarTheme.backgroundColor, Colors.transparent);
+      expect(theme.appBarTheme.foregroundColor, colors.onSurface);
+      expect(theme.appBarTheme.titleTextStyle?.color, colors.onSurface);
       for (final pair in [
         (colors.primary, colors.onPrimary),
         (
@@ -86,8 +79,9 @@ void main() {
       colors.surfaceContainerHighest,
     ];
     for (final surface in surfaces) {
-      expect((surface.r - surface.b).abs(), lessThan(0.04),
-          reason: 'Dark surfaces should be neutral charcoal');
+      expect(surface.a, 1, reason: 'Surfaces must be opaque to measure');
+      expect(surface.b, greaterThanOrEqualTo(surface.r),
+          reason: 'HODOR dark surfaces are navy ink, never warm');
       for (final foreground in [
         colors.onSurface,
         colors.onSurfaceVariant,

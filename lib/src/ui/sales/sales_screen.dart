@@ -60,15 +60,18 @@ class _SalesScreenState extends ConsumerState<SalesScreen> {
                 },
                 child: SingleChildScrollView(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: EdgeInsets.all(AppSpacing.lg).copyWith(
-                        bottom: AppSpacing.lg +
+                    padding: EdgeInsets.fromLTRB(
+                        HodorSize.screenH,
+                        16,
+                        HodorSize.screenH,
+                        (team ? 32 : HodorSize.navClearance) +
                             MediaQuery.paddingOf(context).bottom),
                     child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           if (!team) ...[
-                            const SalesPageHeading(),
-                            SizedBox(height: AppSpacing.md),
+                            const SalesPageHeading().riseIn(0),
+                            const SizedBox(height: 20),
                           ],
                           if (team) ...[
                             SalesNotice(
@@ -96,13 +99,14 @@ class _SalesScreenState extends ConsumerState<SalesScreen> {
                                 .tr()),
                           if (allowed) ...[
                             if (!team && access.canSubmit) ...[
-                              AppButton(
-                                  label: 'sales.register'.tr(),
-                                  prefixIcon: const ExcludeSemantics(
-                                      child: Icon(Icons.add_rounded)),
-                                  onPressed: () =>
-                                      context.pushNamed('newSalesActivity')),
-                              SizedBox(height: AppSpacing.sm),
+                              GradientButton(
+                                      label: 'sales.register'.tr(),
+                                      icon: 'plus',
+                                      fontSize: 17,
+                                      onPressed: () =>
+                                          context.pushNamed('newSalesActivity'))
+                                  .riseIn(1),
+                              const SizedBox(height: 6),
                             ],
                             if (!team &&
                                 !access.canSubmit &&
@@ -120,8 +124,11 @@ class _SalesScreenState extends ConsumerState<SalesScreen> {
                             ],
                             SizedBox(height: AppSpacing.sm),
                             SalesMonthBar(
-                                label: DateFormat.yMMMM(context.locale.toString())
-                                    .format(DateTime.parse('${state.month}-01')),
+                                key: const ValueKey('sales-month-bar'),
+                                label: DateFormat.yMMMM(
+                                        context.locale.toString())
+                                    .format(
+                                        DateTime.parse('${state.month}-01')),
                                 onPrevious: () =>
                                     _moveMonth(controller, state, -1),
                                 onNext: () => _moveMonth(controller, state, 1),
@@ -160,7 +167,8 @@ class _SalesScreenState extends ConsumerState<SalesScreen> {
                                   team: team,
                                   onShowStatus: (status) => controller.filter(
                                       status: status,
-                                      employeeId: team ? row.employeeId : null)),
+                                      employeeId:
+                                          team ? row.employeeId : null)),
                               SizedBox(height: AppSpacing.sm),
                             ],
                             if (dashboard != null && rows.isEmpty)
@@ -175,10 +183,10 @@ class _SalesScreenState extends ConsumerState<SalesScreen> {
                                       SizedBox(height: AppSpacing.md),
                                     ],
                                   ])),
-                            SizedBox(height: AppSpacing.lg),
+                            const SizedBox(height: HodorSize.sectionTop),
                             SalesSectionHeading(
                                 title: 'sales.activity_history'.tr()),
-                            SizedBox(height: AppSpacing.sm),
+                            const SizedBox(height: 10),
                             SalesFilterRow(
                                 options: [
                                   (null, 'sales.filter_all'.tr()),

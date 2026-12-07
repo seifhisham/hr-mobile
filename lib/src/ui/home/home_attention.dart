@@ -62,92 +62,107 @@ class _HomeAttentionState extends ConsumerState<HomeAttention>
     final reviews = attention.reviews;
     final failed = attention.failed;
     final loaded = attention.loaded;
+    final t = context.hodorText;
+    var i = 0;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Semantics(
           header: true,
-          child: Text('design.needs_attention'.tr(),
-              style: context.textTheme.titleLarge
-                  ?.copyWith(fontWeight: FontWeight.w600))),
-      SizedBox(height: AppSpacing.md),
+          child: Padding(
+            padding: const EdgeInsetsDirectional.only(start: 4),
+            child: Text('design.needs_attention'.tr(),
+                style: t.h2.copyWith(fontSize: 24)),
+          )),
+      const SizedBox(height: 14),
       if (failed)
-        AppCard(
+        GlassCard(
+            blur: false,
+            radius: HodorSize.rTile,
             child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-              Text('design.attention_unavailable'.tr()),
-              AppTextButton(
-                  label: 'design.attention_retry'.tr(),
-                  onPressed: () {
-                    ref.read(attendanceProvider.notifier).refresh();
-                    ref.read(managedRequestsProvider.notifier).refresh();
-                  }),
-            ]))
+                  Text('design.attention_unavailable'.tr(), style: t.body),
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: AppTextButton(
+                        label: 'design.attention_retry'.tr(),
+                        onPressed: () {
+                          ref.read(attendanceProvider.notifier).refresh();
+                          ref.read(managedRequestsProvider.notifier).refresh();
+                        }),
+                  ),
+                ]))
       else if (!loaded)
-        AppCard(
+        GlassCard(
+            blur: false,
+            radius: HodorSize.rTile,
             child: Row(children: [
-          const AppCircularProgress(),
-          SizedBox(width: AppSpacing.md),
-          Expanded(child: Text('design.attention_loading'.tr())),
-        ]))
+              const SizedBox.square(
+                  dimension: 26,
+                  child: CircularProgressIndicator(strokeWidth: 2.4)),
+              const SizedBox(width: 16),
+              Expanded(
+                  child: Text('design.attention_loading'.tr(), style: t.body)),
+            ]))
       else ...[
         if (missing != null) ...[
           _item(
               context,
-              Icons.edit_calendar_outlined,
+              'exitQ',
               'requests.types.forgotten_check_out'.tr(),
               missing.workDate,
               () => context.pushNamed('newRequest', queryParameters: {
                     'type': 'forgotten-check-out',
                     'attendanceId': missing.id,
-                  })),
-          SizedBox(height: AppSpacing.sm),
+                  })).riseIn(i++, item: true),
+          const SizedBox(height: 12),
         ],
         for (final item in reviews) ...[
           _item(
               context,
-              Icons.fact_check_outlined,
+              'calendarCheck',
               'design.review_request'.tr(),
               '${item.employeeName} · ${requestTypeLabel(item.type)}',
               () => context.pushNamed('managedRequestDetails',
-                  pathParameters: {'id': item.id})),
-          SizedBox(height: AppSpacing.sm),
+                  pathParameters: {'id': item.id})).riseIn(i++, item: true),
+          const SizedBox(height: 12),
         ],
         if (missing == null && reviews.isEmpty)
-          AppCard(
+          GlassCard(
+              blur: false,
+              radius: HodorSize.rTile,
+              padding: const EdgeInsets.fromLTRB(16, 18, 20, 18),
               child: Row(children: [
-            Icon(Icons.check_circle_outline_rounded,
-                color: context.colors.primary),
-            SizedBox(width: AppSpacing.md),
-            Expanded(
-                child: Text('design.attention_clear'.tr(),
-                    style: context.textTheme.bodyMedium)),
-          ])),
+                const IconChip('checkCircle', size: 56),
+                const SizedBox(width: 14),
+                Expanded(
+                    child: Text('design.attention_clear'.tr(),
+                        style: t.value.copyWith(fontSize: 16.5, height: 1.4))),
+              ])),
       ],
     ]);
   }
 
-  Widget _item(BuildContext context, IconData icon, String title,
-          String subtitle, VoidCallback onTap) =>
-      AppCard(
+  Widget _item(BuildContext context, String icon, String title, String subtitle,
+          VoidCallback onTap) =>
+      GlassCard(
+        blur: false,
+        radius: HodorSize.rTile,
+        padding: const EdgeInsets.fromLTRB(14, 16, 16, 16),
         onTap: onTap,
         child: Row(children: [
-          Icon(icon, color: context.colors.primary),
-          SizedBox(width: AppSpacing.md),
+          IconChip(icon, size: 52),
+          const SizedBox(width: 12),
           Expanded(
               child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: context.textTheme.titleSmall),
-              SizedBox(height: AppSpacing.xs),
-              Text(subtitle,
-                  style: context.textTheme.bodyMedium
-                      ?.copyWith(color: context.colors.onSurfaceVariant)),
+              Text(title, style: context.hodorText.value),
+              const SizedBox(height: 4),
+              Text(subtitle, style: context.hodorText.small),
             ],
           )),
-          SizedBox(width: AppSpacing.sm),
-          Icon(Directionality.of(context) == TextDirection.rtl
-              ? Icons.chevron_left_rounded
-              : Icons.chevron_right_rounded),
+          const SizedBox(width: 8),
+          HodorIcon('chevR', size: 18, color: context.hodor.muted),
         ]),
       );
 }

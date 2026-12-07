@@ -2,7 +2,6 @@ import 'package:hodour/src/imports/imports.dart';
 import 'package:timezone/timezone.dart' as tz;
 import '../../data/models/employee_request.dart';
 import '../../services/request_attachment_service.dart';
-import 'request_detail_widgets.dart' show requestTypeColor, requestTypeIcon;
 import 'requests_provider.dart';
 import '../auth/providers/session_provider.dart';
 
@@ -13,6 +12,20 @@ String requestStatusLabel(String status) => requestStatuses.contains(status)
     ? 'requests.statuses.$status'.tr()
     : status;
 
+/// HODOR icon for each request type.
+String requestTypeAsset(String type) => switch (type) {
+      'leave' => 'palm',
+      'sick' => 'thermo',
+      'unpaid' => 'cashOff',
+      'urgent' => 'warn',
+      'excuse' => 'hourglass',
+      'mission' => 'plane',
+      'holiday' => 'calHeart',
+      _ => 'exitQ',
+    };
+
+/// The request types as one glass panel: two columns with hairline dividers,
+/// an icon chip and label per cell. [selectedType] marks the chosen one.
 class RequestTypeCards extends StatelessWidget {
   const RequestTypeCards({super.key, this.selectedType, this.onSelected});
 
@@ -20,83 +33,72 @@ class RequestTypeCards extends StatelessWidget {
   final ValueChanged<String>? onSelected;
 
   @override
-  Widget build(BuildContext context) =>
-      LayoutBuilder(builder: (context, constraints) {
-        final columns = MediaQuery.textScalerOf(context).scale(1) > 1.5 ? 2 : 3;
-        final width =
-            (constraints.maxWidth - AppSpacing.md * (columns - 1)) / columns;
-        var labelHeight = 0.0;
-        for (final type in requestTypes) {
-          final painter = TextPainter(
-              text: TextSpan(
-                  text: requestTypeLabel(type),
-                  style: context.textTheme.titleSmall),
-              textDirection: Directionality.of(context),
-              textScaler: MediaQuery.textScalerOf(context))
-            ..layout(maxWidth: width - AppSpacing.sm * 2);
-          if (painter.height > labelHeight) labelHeight = painter.height;
-          painter.dispose();
-        }
-        return Wrap(
-            spacing: AppSpacing.md,
-            runSpacing: AppSpacing.md,
-            children: [
-              for (final type in requestTypes)
-                SizedBox(
-                    width: width,
-                    child: Semantics(
-                        button: true,
-                        enabled: onSelected != null,
-                        selected:
-                            selectedType == null ? null : selectedType == type,
-                        child: AppCard(
-                            color: selectedType == type
-                                ? context.colors.primaryContainer
-                                : context.colors.surfaceContainerLow,
-                            onTap: onSelected == null
-                                ? null
-                                : () => onSelected!(type),
-                            padding: EdgeInsets.symmetric(
-                                horizontal: AppSpacing.sm,
-                                vertical: AppSpacing.lg),
-                            child: SizedBox(
-                                width: double.infinity,
-                                height: AppSpacing.xl +
-                                    AppSpacing.md +
-                                    labelHeight +
-                                    (selectedType == null
-                                        ? 0
-                                        : AppSpacing.sm + AppSpacing.ml),
-                                child: Column(children: [
-                                  ExcludeSemantics(
-                                      child: Icon(requestTypeIcon(type),
-                                          size: AppSpacing.xl,
-                                          color:
-                                              requestTypeColor(context, type))),
-                                  SizedBox(height: AppSpacing.md),
-                                  SizedBox(
-                                      height: labelHeight,
-                                      child: Center(
-                                          child: Text(requestTypeLabel(type),
-                                              textAlign: TextAlign.center,
-                                              style: context
-                                                  .textTheme.titleSmall))),
-                                  if (selectedType != null) ...[
-                                    SizedBox(height: AppSpacing.sm),
-                                    SizedBox(
-                                        height: AppSpacing.ml,
-                                        child: selectedType == type
-                                            ? Icon(
-                                                Icons
-                                                    .check_circle_outline_rounded,
-                                                color: context
-                                                    .colors.onPrimaryContainer,
-                                                size: AppSpacing.ml)
-                                            : null),
-                                  ],
-                                ]))))),
-            ]);
-      });
+  Widget build(BuildContext context) {
+    final p = context.hodor;
+    final t = context.hodorText;
+    final columns = MediaQuery.textScalerOf(context).scale(1) > 1.5 ? 1 : 2;
+    final rows = [
+      for (var i = 0; i < requestTypes.length; i += columns)
+        requestTypes.sublist(i, (i + columns).clamp(0, requestTypes.length)),
+    ];
+    final divider = BorderSide(color: p.text.withValues(alpha: .08));
+
+    Widget cell(String type, int index, bool lastRow, bool lastColumn) {
+      final selected = selectedType == type;
+      return Expanded(
+        child: Semantics(
+          button: true,
+          enabled: onSelected != null,
+          selected: selectedType == null ? null : selected,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: selected ? HodorColors.sky.withValues(alpha: .12) : null,
+              border: BorderDirectional(
+                end: lastColumn ? BorderSide.none : divider,
+                bottom: lastRow ? BorderSide.none : divider,
+              ),
+            ),
+            child: HodorPressable(
+              onTap: onSelected == null ? null : () => onSelected!(type),
+              borderRadius: BorderRadius.zero,
+              child: Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(12, 16, 10, 16),
+                child: Row(children: [
+                  IconChip(requestTypeAsset(type),
+                      size: 52,
+                      phase: Duration(milliseconds: index.isEven ? 0 : 1200)),
+                  const SizedBox(width: 10),
+                  Expanded(
+                      child: Text(requestTypeLabel(type),
+                          style: t.value.copyWith(fontSize: 15, height: 1.25))),
+                  if (selected)
+                    const HodorIcon('checkCircle',
+                        size: 18, color: HodorColors.cyan),
+                ]),
+              ),
+            ),
+          ),
+        ).riseIn(index, item: true),
+      );
+    }
+
+    return GlassCard(
+      padding: EdgeInsets.zero,
+      radius: 26,
+      child: Column(children: [
+        for (final (r, row) in rows.indexed)
+          IntrinsicHeight(
+            child:
+                Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              for (final (c, type) in row.indexed)
+                cell(type, r * columns + c, r == rows.length - 1,
+                    c == row.length - 1),
+              if (row.length < columns) const Spacer(),
+            ]),
+          ),
+      ]),
+    );
+  }
 }
 
 String requestTime(DateTime value, String timezone) {

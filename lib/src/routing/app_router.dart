@@ -40,6 +40,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     routes: [
       ShellRoute(
         builder: (context, state, child) => AppScaffold(
+          // Each tab page paints the HODOR background itself.
+          backgroundColor: Colors.transparent,
           extendBody: true,
           bottomNavigationBar: EmployeeNavigation(location: state.uri.path),
           body: child,

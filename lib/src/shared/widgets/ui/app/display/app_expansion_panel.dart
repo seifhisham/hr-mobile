@@ -68,25 +68,18 @@ class _AppExpansionPanelState extends State<AppExpansionPanel>
     final useCupertino = widget.platform != null
         ? widget.platform == AppPlatformStyle.cupertino
         : context.isCupertinoUi;
-    final colors = context.colors;
-
+    final p = context.hodor;
     final header = InkWell(
       onTap: _toggle,
-      borderRadius: AppBorders.md,
+      borderRadius: BorderRadius.circular(HodorSize.rField),
       child: Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: AppSpacing.md,
-          vertical: AppSpacing.sm,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
         child: Row(
           children: [
             Expanded(
               child: Text(
                 widget.title,
-                style: context.textTheme.titleSmall?.copyWith(
-                  color: colors.onSurface,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: context.hodorText.value.copyWith(fontSize: 15.5),
               ),
             ),
             if (widget.trailing != null) ...[
@@ -101,11 +94,9 @@ class _AppExpansionPanelState extends State<AppExpansionPanel>
                 ),
               ),
               child: Icon(
-                useCupertino
-                    ? CupertinoIcons.chevron_down
-                    : Icons.expand_more,
-                color: colors.onSurfaceVariant,
-                size: 22.sp,
+                useCupertino ? CupertinoIcons.chevron_down : Icons.expand_more,
+                color: p.text,
+                size: 22,
               ),
             ),
           ],
@@ -115,9 +106,9 @@ class _AppExpansionPanelState extends State<AppExpansionPanel>
 
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: colors.surfaceContainerLow,
-        borderRadius: AppBorders.md,
-        border: Border.all(color: colors.outlineVariant),
+        gradient: p.field,
+        borderRadius: BorderRadius.circular(HodorSize.rField),
+        border: Border.all(color: p.fieldBorder),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,

@@ -6,6 +6,7 @@ import '../employee_navigation.dart';
 import '../requests/request_widgets.dart' show requestTypeLabel;
 import 'admin_dashboard_provider.dart';
 import 'admin_dashboard_widgets.dart';
+import 'admin_report_sheet.dart';
 
 /// Company-wide analytics for admin accounts.
 class AdminDashboardScreen extends ConsumerWidget {
@@ -54,7 +55,26 @@ class AdminDashboardScreen extends ConsumerWidget {
                       message: failure.message,
                       onRetry: () =>
                           ref.read(adminDashboardProvider.notifier).refresh()),
-                  RequestSuccess(:final data) => _DashboardBody(data: data),
+                  RequestSuccess(:final data) => Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (user != null) ...[
+                          AppButton(
+                            label: 'admin.report.title'.tr(),
+                            prefixIcon: const Icon(Icons.download_rounded),
+                            onPressed: () => showModalBottomSheet<void>(
+                              context: context,
+                              useSafeArea: true,
+                              isScrollControlled: true,
+                              builder: (_) => AdminReportSheet(
+                                  user: user, workforce: data.workforce),
+                            ),
+                          ),
+                          SizedBox(height: AppSpacing.md),
+                        ],
+                        _DashboardBody(data: data),
+                      ],
+                    ),
                 },
             ],
           ),

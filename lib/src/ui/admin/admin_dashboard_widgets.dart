@@ -441,7 +441,8 @@ class DashboardPersonRow extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: EdgeInsets.symmetric(vertical: AppSpacing.sm),
         child: Row(children: [
-          AppAvatar(initials: _initials(name), radius: AppSpacing.ml),
+          // AppAvatar scales this design-size radius itself.
+          AppAvatar(initials: _initials(name), radius: 20),
           SizedBox(width: AppSpacing.ms),
           Expanded(
               child: Column(

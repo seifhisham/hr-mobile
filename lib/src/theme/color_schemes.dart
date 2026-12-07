@@ -110,11 +110,12 @@ class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
 class AppPalettes {
   AppPalettes._();
 
+  // homeBlue / homeTrack follow the HODOR hero card (see hodor_theme.dart).
   static const light = AppColorsExtension(
-    homeBlue: Color(0xFF0068DC),
+    homeBlue: Color(0xFF0A33F0),
     onHomeBlue: Colors.white,
-    homeProgress: Color(0xFF0085FF),
-    homeTrack: Color(0xFFC8E7FF),
+    homeProgress: Color(0xFF00B4FF),
+    homeTrack: Color(0xFFD6E4FF),
     success: Color(0xFF2E7D32),
     onSuccess: Colors.white,
     successContainer: Color(0xFFA5D6A7),
@@ -130,10 +131,10 @@ class AppPalettes {
   );
 
   static const dark = AppColorsExtension(
-    homeBlue: Color(0xFF303E50),
-    onHomeBlue: Color(0xFFF0F3F7),
-    homeProgress: Color(0xFF9CCAFF),
-    homeTrack: Color(0xFF24394D),
+    homeBlue: Color(0xFF0B2BC4),
+    onHomeBlue: Colors.white,
+    homeProgress: Color(0xFF00D8FF),
+    homeTrack: Color(0xFF16307A),
     success: Color(0xFF8ED5AC),
     onSuccess: Color(0xFF102D1E),
     successContainer: Color(0xFF1B3B2C),

@@ -4,6 +4,7 @@ import 'package:flutter/cupertino.dart';
 import 'text_theme.dart';
 import 'app_borders.dart';
 import 'color_schemes.dart';
+import 'hodor_theme.dart';
 
 Color _colorFromHex(String hex) {
   final cleaned = hex.replaceFirst('#', '');
@@ -89,10 +90,29 @@ class AppDesignTokens extends ThemeExtension<AppDesignTokens> {
   }
 }
 
-ThemeData _buildTheme(
-    ColorScheme colorScheme, AppColorsExtension customColors) {
-  final textTheme = buildTextTheme().apply(
-      bodyColor: colorScheme.onSurface, displayColor: colorScheme.onSurface);
+ThemeData _buildTheme(ColorScheme colorScheme, AppColorsExtension customColors,
+    HodorPalette hodor) {
+  final base = buildTextTheme();
+  // Manrope for UI text, Quicksand for display and headline styles.
+  final body = HodorTypography.bodyFamily;
+  final heading = HodorTypography.headingFamily;
+  TextStyle? h(TextStyle? s) =>
+      s?.copyWith(fontFamily: heading, fontWeight: FontWeight.w700);
+  final textTheme = base
+      .apply(fontFamily: body)
+      .copyWith(
+        displayLarge: h(base.displayLarge),
+        displayMedium: h(base.displayMedium),
+        displaySmall: h(base.displaySmall),
+        headlineLarge: h(base.headlineLarge),
+        headlineMedium: h(base.headlineMedium),
+        headlineSmall: h(base.headlineSmall),
+        titleLarge: h(base.titleLarge),
+      )
+      .apply(
+          bodyColor: colorScheme.onSurface,
+          displayColor: colorScheme.onSurface);
+  final fieldRadius = BorderRadius.circular(HodorSize.rField);
 
   return ThemeData(
     useMaterial3: true,
@@ -102,10 +122,19 @@ ThemeData _buildTheme(
     extensions: [
       customColors,
       AppDesignTokens.fallback,
+      hodor,
     ],
+    fontFamily: body,
 
     // --- Basic Elements ---
-    scaffoldBackgroundColor: colorScheme.surface,
+    scaffoldBackgroundColor: hodor.background,
+    progressIndicatorTheme: ProgressIndicatorThemeData(
+      color: HodorColors.sky,
+      circularTrackColor: Colors.transparent,
+      linearTrackColor: hodor.divider,
+      refreshBackgroundColor:
+          hodor.isDark ? const Color(0xFF0B1433) : Colors.white,
+    ),
     dividerTheme: DividerThemeData(
       color: colorScheme.outlineVariant,
       thickness: 1,
@@ -120,15 +149,17 @@ ThemeData _buildTheme(
 
     // App Bar Theme
     appBarTheme: AppBarTheme(
-      backgroundColor: customColors.homeBlue,
-      foregroundColor: customColors.onHomeBlue,
-      iconTheme: IconThemeData(color: customColors.onHomeBlue),
-      actionsIconTheme: IconThemeData(color: customColors.onHomeBlue),
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      foregroundColor: hodor.text,
+      iconTheme: IconThemeData(color: hodor.text),
+      actionsIconTheme: IconThemeData(color: hodor.text),
       elevation: 0,
+      scrolledUnderElevation: 0,
       centerTitle: false,
-      titleTextStyle: textTheme.titleMedium?.copyWith(
-        fontWeight: FontWeight.w600,
-        color: customColors.onHomeBlue,
+      titleTextStyle: textTheme.titleLarge?.copyWith(
+        fontWeight: FontWeight.w700,
+        color: hodor.text,
       ),
     ),
 
@@ -168,8 +199,10 @@ ThemeData _buildTheme(
 
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
+        foregroundColor: hodor.link,
         minimumSize: const Size(88, 40),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        textStyle: const TextStyle(fontWeight: FontWeight.w800),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
     ),
 
@@ -179,8 +212,8 @@ ThemeData _buildTheme(
       elevation: AppDesignTokens.fallback.cardElevation,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
-        side: BorderSide(color: colorScheme.outlineVariant, width: 1),
-        borderRadius: AppBorders.card,
+        side: BorderSide(color: hodor.glassBorder, width: 1),
+        borderRadius: BorderRadius.circular(HodorSize.rTile),
       ),
       color: colorScheme.surfaceContainerLow,
     ),
@@ -188,30 +221,40 @@ ThemeData _buildTheme(
     // Input Decoration Theme
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: colorScheme.surfaceContainerLow,
+      fillColor: hodor.isDark ? const Color(0xFF0E1430) : Colors.white,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       border: OutlineInputBorder(
-        borderRadius: AppBorders.input,
-        borderSide: BorderSide(color: colorScheme.outline),
+        borderRadius: fieldRadius,
+        borderSide: BorderSide(color: hodor.fieldBorder),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: AppBorders.input,
-        borderSide: BorderSide(color: colorScheme.outline),
+        borderRadius: fieldRadius,
+        borderSide: BorderSide(color: hodor.fieldBorder),
+      ),
+      disabledBorder: OutlineInputBorder(
+        borderRadius: fieldRadius,
+        borderSide: BorderSide(color: hodor.fieldBorder.withValues(alpha: .5)),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: AppBorders.input,
-        borderSide: BorderSide(color: colorScheme.primary, width: 2),
+        borderRadius: fieldRadius,
+        borderSide: const BorderSide(color: HodorColors.sky, width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
-        borderRadius: AppBorders.input,
-        borderSide: BorderSide(color: colorScheme.error),
+        borderRadius: fieldRadius,
+        borderSide: const BorderSide(color: HodorColors.dangerBorder),
       ),
-      floatingLabelStyle: TextStyle(color: colorScheme.primary),
-      labelStyle: textTheme.labelMedium?.copyWith(
-          color: colorScheme.onSurfaceVariant.withValues(
-              alpha: colorScheme.brightness == Brightness.dark ? 1 : 0.5)),
-      hintStyle: textTheme.labelMedium?.copyWith(
-          color: colorScheme.onSurfaceVariant.withValues(
-              alpha: colorScheme.brightness == Brightness.dark ? 1 : 0.5)),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: fieldRadius,
+        borderSide: BorderSide(color: hodor.danger, width: 1.5),
+      ),
+      floatingLabelStyle:
+          const TextStyle(color: HodorColors.sky, fontWeight: FontWeight.w700),
+      labelStyle: textTheme.labelLarge
+          ?.copyWith(color: hodor.muted, fontWeight: FontWeight.w700),
+      hintStyle: textTheme.bodyMedium?.copyWith(color: hodor.muted),
+      errorStyle: TextStyle(color: hodor.danger, fontWeight: FontWeight.w600),
+      prefixIconColor: hodor.muted,
+      suffixIconColor: hodor.muted,
     ),
 
     // Navigation Bar Theme
@@ -262,9 +305,9 @@ ThemeData _buildTheme(
 
     // Chip Theme
     chipTheme: ChipThemeData(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-      side: BorderSide(color: colorScheme.outlineVariant),
-      backgroundColor: colorScheme.surfaceContainerLow,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      side: BorderSide(color: hodor.chipBorder),
+      backgroundColor: hodor.chipFill,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       labelStyle: textTheme.labelMedium,
     ),
@@ -288,14 +331,20 @@ ThemeData _buildTheme(
     // Switch Theme
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith((states) {
-        if (states.contains(WidgetState.selected)) return colorScheme.primary;
-        return colorScheme.outline;
+        if (states.contains(WidgetState.selected)) return Colors.white;
+        return hodor.muted;
       }),
       trackColor: WidgetStateProperty.resolveWith((states) {
-        if (states.contains(WidgetState.selected)) {
-          return colorScheme.primaryContainer;
-        }
-        return colorScheme.surfaceContainerHighest;
+        if (states.contains(WidgetState.selected)) return HodorColors.sky;
+        return hodor.isDark
+            ? Colors.white.withValues(alpha: .1)
+            : hodor.text.withValues(alpha: .08);
+      }),
+      trackOutlineColor: WidgetStateProperty.resolveWith((states) {
+        if (states.contains(WidgetState.selected)) return Colors.transparent;
+        return hodor.isDark
+            ? Colors.white.withValues(alpha: .22)
+            : hodor.text.withValues(alpha: .14);
       }),
     ),
 
@@ -311,19 +360,37 @@ ThemeData _buildTheme(
 
     // Dialog Theme
     dialogTheme: DialogThemeData(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(HodorSize.rCard),
+          side: BorderSide(color: hodor.glassBorder)),
       elevation: 0,
-      backgroundColor: colorScheme.surface,
+      backgroundColor: colorScheme.surfaceContainer,
       titleTextStyle:
           textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
       contentTextStyle: textTheme.bodyMedium,
     ),
 
     // Bottom Sheet Theme
-    bottomSheetTheme: const BottomSheetThemeData(
+    popupMenuTheme: PopupMenuThemeData(
+      color: colorScheme.surfaceContainer,
+      shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: hodor.glassBorder)),
+    ),
+    expansionTileTheme: ExpansionTileThemeData(
+      iconColor: HodorColors.sky,
+      collapsedIconColor: HodorColors.sky,
+      textColor: hodor.text,
+      collapsedTextColor: hodor.text,
+      shape: const Border(),
+      collapsedShape: const Border(),
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
       showDragHandle: true,
       elevation: 0,
-      shape: RoundedRectangleBorder(
+      backgroundColor: colorScheme.surfaceContainer,
+      dragHandleColor: hodor.muted,
+      shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
           top: Radius.circular(28),
         ),
@@ -371,67 +438,83 @@ ThemeData _buildTheme(
 }
 
 ThemeData buildLightTheme({required String primaryColorHex}) {
-  final seed =
-      _colorFromHex(primaryColorHex.isNotEmpty ? primaryColorHex : '#6750A4');
+  const p = HodorPalette.light;
   final colorScheme = ColorScheme.fromSeed(
-    seedColor: seed,
+    seedColor: HodorColors.electric,
     brightness: Brightness.light,
   ).copyWith(
-      primary: AppPalettes.light.homeBlue,
-      onPrimary: Colors.white,
-      primaryContainer: AppPalettes.light.homeTrack,
-      onPrimaryContainer: const Color(0xFF17263D),
-      secondaryContainer: AppPalettes.light.homeTrack,
-      onSecondaryContainer: const Color(0xFF17263D),
-      surface: const Color(0xFFF7F9FC),
-      surfaceContainerLow: Colors.white,
-      inverseSurface: const Color(0xFF17263D),
-      onInverseSurface: const Color(0xFFF7F9FC),
-      outlineVariant: const Color(0xFFDCE4EF));
-  return _buildTheme(colorScheme, AppPalettes.light);
+    primary: const Color(0xFF0050E6),
+    onPrimary: Colors.white,
+    primaryContainer: const Color(0xFFD6E4FF),
+    onPrimaryContainer: const Color(0xFF0B1533),
+    secondary: HodorColors.sky,
+    onSecondary: Colors.white,
+    secondaryContainer: const Color(0xFFDCEBFF),
+    onSecondaryContainer: const Color(0xFF0B1533),
+    tertiary: const Color(0xFF0089B8),
+    error: p.danger,
+    onError: Colors.white,
+    errorContainer: const Color(0xFFFFE1E3),
+    onErrorContainer: const Color(0xFF7A0F18),
+    surface: p.background,
+    onSurface: p.text,
+    onSurfaceVariant: p.muted,
+    surfaceContainerLowest: Colors.white,
+    surfaceContainerLow: const Color(0xFFF7F9FF),
+    surfaceContainer: Colors.white,
+    surfaceContainerHigh: const Color(0xFFF4F7FF),
+    surfaceContainerHighest: const Color(0xFFE6EDFF),
+    outline: const Color(0xFF8E9AB8),
+    outlineVariant: const Color(0x1F0030FF),
+    surfaceTint: Colors.transparent,
+    inverseSurface: const Color(0xFF0B1533),
+    onInverseSurface: const Color(0xFFEEF3FF),
+  );
+  return _buildTheme(colorScheme, AppPalettes.light, p);
 }
 
 ThemeData buildDarkTheme({required String primaryColorHex}) {
-  final seed =
-      _colorFromHex(primaryColorHex.isNotEmpty ? primaryColorHex : '#6750A4');
+  const p = HodorPalette.dark;
   final colorScheme = ColorScheme.fromSeed(
-    seedColor: seed,
+    seedColor: HodorColors.electric,
     brightness: Brightness.dark,
   ).copyWith(
-    primary: AppPalettes.dark.homeProgress,
-    onPrimary: const Color(0xFF102D48),
-    primaryContainer: AppPalettes.dark.homeTrack,
+    primary: HodorColors.sky,
+    // Ink on sky reads at 8:1; white on sky would be 2.3:1.
+    onPrimary: HodorColors.ink,
+    primaryContainer: const Color(0xFF0B2A80),
     onPrimaryContainer: const Color(0xFFD7E9FF),
-    secondary: const Color(0xFFBAC8DA),
-    onSecondary: const Color(0xFF243140),
-    secondaryContainer: AppPalettes.dark.homeTrack,
+    secondary: HodorColors.cyan,
+    onSecondary: HodorColors.ink,
+    secondaryContainer: const Color(0xFF132459),
     onSecondaryContainer: const Color(0xFFD7E9FF),
-    tertiary: const Color(0xFFA4D4CE),
-    onTertiary: const Color(0xFF153733),
-    tertiaryContainer: const Color(0xFF29443F),
-    onTertiaryContainer: const Color(0xFFC5EBE5),
-    error: const Color(0xFFFFB4AB),
-    onError: const Color(0xFF561E1A),
-    errorContainer: const Color(0xFF4D2825),
-    onErrorContainer: const Color(0xFFFFDAD5),
-    surface: const Color(0xFF141618),
-    onSurface: const Color(0xFFE8EAED),
-    onSurfaceVariant: const Color(0xFFBAC0C8),
-    surfaceDim: const Color(0xFF141618),
-    surfaceBright: const Color(0xFF383B3F),
-    surfaceContainerLowest: const Color(0xFF101214),
-    surfaceContainerLow: const Color(0xFF1D2023),
-    surfaceContainer: const Color(0xFF24272B),
-    surfaceContainerHigh: const Color(0xFF2B2E32),
-    surfaceContainerHighest: const Color(0xFF35383B),
-    outline: const Color(0xFF8D949C),
-    outlineVariant: const Color(0xFF454B52),
+    tertiary: const Color(0xFF7FE3FF),
+    onTertiary: HodorColors.ink,
+    tertiaryContainer: const Color(0xFF0E3550),
+    onTertiaryContainer: const Color(0xFFCDF3FF),
+    error: HodorColors.danger,
+    onError: const Color(0xFF3A0A10),
+    errorContainer: const Color(0xFF3A1420),
+    onErrorContainer: const Color(0xFFFFD6D9),
+    surface: HodorColors.ink,
+    onSurface: HodorColors.text,
+    onSurfaceVariant: HodorColors.muted,
+    surfaceDim: HodorColors.ink,
+    surfaceBright: const Color(0xFF1C2647),
+    surfaceContainerLowest: const Color(0xFF02040C),
+    // Opaque equivalents of the glass tints, so contrast stays measurable.
+    surfaceContainerLow: const Color(0xFF0D1433),
+    surfaceContainer: const Color(0xFF0B1230),
+    surfaceContainerHigh: const Color(0xFF111A3D),
+    surfaceContainerHighest: const Color(0xFF18224A),
+    outline: HodorColors.dim,
+    outlineVariant: const Color(0x1FFFFFFF),
     surfaceTint: Colors.transparent,
-    inverseSurface: const Color(0xFF292D32),
-    onInverseSurface: const Color(0xFFE8EAED),
-    inversePrimary: const Color(0xFF9CCAFF),
+    inverseSurface: const Color(0xFFEAF2FF),
+    onInverseSurface: HodorColors.ink,
+    inversePrimary: HodorColors.electric,
   );
-  return _buildTheme(colorScheme, AppPalettes.dark);
+  return _buildTheme(colorScheme, AppPalettes.dark, p);
 }
 
 CupertinoThemeData buildCupertinoTheme({required String primaryColorHex}) {

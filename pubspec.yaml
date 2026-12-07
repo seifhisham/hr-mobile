@@ -2,7 +2,7 @@ name: hodour
 description: HR mobile app for the WSC company for check-in and check-outs
 
 publish_to: "none"
-version: 1.0.7+8
+version: 1.0.8+10
 
 environment:
   sdk: ">=3.5.0 <4.0.0"
@@ -38,6 +38,9 @@ dependencies:
   # Images & SVG
   cached_network_image: ^3.4.1
   flutter_svg: ^2.2.4
+
+  # Typography (Quicksand + Manrope)
+  google_fonts: ^6.2.1
 
   # Icons
   iconsax_plus: ^1.0.0
@@ -86,6 +89,7 @@ dependencies:
   firebase_messaging: ^17.0.1
   package_info_plus: ^9.0.0
   firebase_crashlytics: ^6.0.1
+  pdf: ^3.12.0
 
 dev_dependencies:
   flutter_test:
@@ -107,5 +111,10 @@ flutter:
     - assets/images/
     - assets/icons/
     - assets/translations/
+    - assets/fonts/Amiri-Regular.ttf
+    - assets/fonts/Amiri-OFL.txt
+    - assets/hodor/icons/
+    - assets/hodor/background/
+    - assets/hodor/logo/
     - .env
 

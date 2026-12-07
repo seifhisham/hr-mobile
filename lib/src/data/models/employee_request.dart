@@ -15,6 +15,7 @@ const requestTypes = [
   'holiday',
   'forgotten-check-out'
 ];
+const sameDayRequestTypes = {'sick', 'urgent', 'mission', 'excuse'};
 const requestStatuses = ['pending', 'approved', 'rejected', 'withdrawn'];
 const excuseTypes = ['leaving-early', 'arriving-late', 'during-shift'];
 
@@ -86,8 +87,7 @@ final class DateRangeRequest extends RequestSubmission {
   @override
   Map<String, dynamic> toJson() => {
         'type': type,
-        'from': from,
-        'to': to,
+        if (!sameDayRequestTypes.contains(type)) ...{'from': from, 'to': to},
         'reason': reason.trim(),
         if (attachments.isNotEmpty)
           'attachments': attachments.map((a) => a.toJson()).toList()
@@ -118,8 +118,6 @@ final class ExcuseRequest extends RequestSubmission {
   @override
   Map<String, dynamic> toJson() => {
         'type': 'excuse',
-        'from': from,
-        'to': to,
         'durationMinutes': durationMinutes,
         'excuseType': excuseType,
         'shiftId': shiftId,
@@ -217,6 +215,21 @@ String? validateAttachments(List<RequestAttachment> attachments) {
     return 'requests.attachment_invalid';
   }
   return null;
+}
+
+DateTime forgottenDepartureDate(AttendanceRecord record, int hour, int minute) {
+  final workDate = DateTime.parse('${record.workDate}T00:00:00Z');
+  if (record.schedule.end.compareTo(record.schedule.start) >= 0) {
+    return workDate;
+  }
+
+  final arrival =
+      tz.TZDateTime.from(record.checkIn, tz.getLocation(record.timezone));
+  final arrivalDate = DateTime.utc(arrival.year, arrival.month, arrival.day);
+  final start = record.schedule.start.split(':').map(int.parse).toList();
+  final afterMidnight = arrivalDate.isAfter(workDate) ||
+      hour * 60 + minute < start[0] * 60 + start[1];
+  return afterMidnight ? workDate.add(const Duration(days: 1)) : workDate;
 }
 
 // Enumerate real instants: a clock change can make a local minute occur twice or never.
@@ -366,10 +379,12 @@ class EmployeeRequest extends Equatable {
   bool matches(RequestSubmission submission) {
     final input = submission.toJson();
     if (input['type'] != type || input['reason'] != reason.trim()) return false;
+    final datesMatch = sameDayRequestTypes.contains(type)
+        ? from != null && from == to
+        : from == input['from'] && to == input['to'];
     final fieldsMatch = switch (submission) {
-      DateRangeRequest() => from == submission.from && to == submission.to,
-      ExcuseRequest() => from == submission.from &&
-          to == submission.to &&
+      DateRangeRequest() => datesMatch,
+      ExcuseRequest() => datesMatch &&
           durationMinutes == submission.durationMinutes &&
           excuseType == submission.excuseType &&
           shiftId == submission.shiftId,

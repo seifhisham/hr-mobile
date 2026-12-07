@@ -2,7 +2,6 @@ import 'dart:io';
 import 'dart:async';
 import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
-import 'package:hodour/src/theme/theme_mode_provider.dart';
 import 'package:hodour/src/services/notifications_service.dart';
 import 'package:hodour/src/ui/notifications/notifications_provider.dart';
 import 'dart:convert';
@@ -28,11 +27,14 @@ import 'package:hodour/src/data/models/employee_request.dart';
 import 'package:hodour/src/ui/requests/department_reviews_screen.dart';
 import 'package:hodour/src/shared/widgets/ui/app/actions/app_button.dart';
 import 'package:hodour/src/shared/widgets/ui/app/display/app_card.dart';
-import 'package:hodour/src/shared/widgets/ui/app/navigation/app_bottom_nav_bar.dart';
-import 'package:hodour/src/shared/widgets/ui/app/actions/app_text_button.dart';
+import 'package:hodour/src/shared/widgets/ui/app/layout/app_responsive_builder.dart';
+import 'package:hodour/src/shared/widgets/hodor/hodor.dart';
+import 'package:hodour/src/shared/wrappers/screen_util_wrapper.dart';
+import 'package:hodour/src/theme/app_spacing.dart';
 import 'package:hodour/src/data/repositories/auth_repository_impl.dart';
 import 'package:hodour/src/services/auth_service.dart';
 import 'package:hodour/src/services/biometric_service.dart';
+import 'package:hodour/src/ui/auth/login_screen.dart';
 import 'package:hodour/src/ui/auth/providers/session_provider.dart';
 import 'package:hodour/src/routing/app_router.dart';
 import 'package:hodour/src/routing/app_routes.dart';
@@ -88,6 +90,13 @@ class _AttachmentPicker extends RequestAttachmentService {
       }, operation: 'test.pick_attachment');
 }
 
+class _ScaledBox extends StatelessWidget {
+  const _ScaledBox();
+  @override
+  Widget build(BuildContext context) =>
+      SizedBox.square(dimension: AppSpacing.md);
+}
+
 class _EvidenceService extends AttendanceService {
   _EvidenceService(this.items);
   final List<AttendanceEvidence> items;
@@ -99,6 +108,7 @@ class _EvidenceService extends AttendanceService {
 void main() {
   Future<ProviderContainer> pumpApp(WidgetTester tester,
       {bool savedSession = false,
+      bool? savedDarkMode,
       TestBiometrics? biometrics,
       List<AttendanceEvidence>? evidence,
       bool noEmployee = false,
@@ -124,7 +134,9 @@ void main() {
     final requestItems = List<Map<String, dynamic>>.of(requests);
     final notificationItems = List<Map<String, dynamic>>.of(notifications);
     final salesItems = List<Map<String, dynamic>>.of(salesActivities);
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({
+      if (savedDarkMode != null) 'appearance.dark_mode': savedDarkMode,
+    });
     FlutterSecureStorage.setMockInitialValues(savedSession
         ? {
             AuthService.tokenKey: 'stored-token',
@@ -451,7 +463,6 @@ void main() {
       await tester.tap(signIn);
       await tester.pumpAndSettle();
       container.read(appRouterProvider).goNamed('account');
-      await container.read(themeModeProvider.notifier).setDark(true);
       await tester.pumpAndSettle();
       await tester.ensureVisible(policy);
       expect(policy, findsOneWidget);
@@ -488,11 +499,28 @@ void main() {
               .path,
           AppRoutes.adminDashboard);
       expect(find.text('admin.today'.tr()), findsOneWidget);
+      final export = find.text('admin.report.title'.tr());
+      await tester.tap(export);
+      await tester.pumpAndSettle();
+      expect(find.text('admin.report.period'.tr()), findsOneWidget);
+      expect(find.text('admin.report.date'.tr()), findsOneWidget);
+      expect(find.text('admin.report.all_departments'.tr()), findsOneWidget);
+      expect(find.text('admin.report.all_employees'.tr()), findsOneWidget);
+      expect(find.text('admin.report.save'.tr()), findsOneWidget);
+      expect(find.text('admin.report.format'.tr()), findsOneWidget);
+      final format = find.text('CSV').first;
+      await tester.ensureVisible(format);
+      await tester.tap(format);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('PDF').last);
+      await tester.pumpAndSettle();
+      expect(find.text('admin.report.save_pdf'.tr()), findsOneWidget);
+      await tester.tap(find.byTooltip('requests.close'.tr()));
+      await tester.pumpAndSettle();
       // 2 of 3 scheduled employees checked in.
       expect(find.text('67%'), findsWidgets);
       await tester.scrollUntilVisible(
-          find.text('admin.requests_hint'.tr(namedArgs: {'count': '12'})),
-          300,
+          find.text('admin.requests_hint'.tr(namedArgs: {'count': '12'})), 300,
           scrollable: find.byType(Scrollable).first);
       expect(tester.takeException(), isNull);
     });
@@ -706,7 +734,6 @@ void main() {
         expect(Directionality.of(tester.element(find.text('سجل الأنشطة'))),
             TextDirection.rtl);
       }
-      await container.read(themeModeProvider.notifier).setDark(true);
       tester.view.physicalSize = const Size(812, 375);
       tester.platformDispatcher.textScaleFactorTestValue = 2.5;
       for (final route in ['sales', 'teamSales', 'newSalesActivity']) {
@@ -732,7 +759,7 @@ void main() {
     });
     container.read(appRouterProvider).goNamed('sales');
     await tester.pumpAndSettle();
-    final monthButton = find.widgetWithText(AppTextButton, 'October 2026');
+    final monthButton = find.text('October 2026');
     await tester.ensureVisible(monthButton);
     await tester.tap(monthButton);
     await tester.pumpAndSettle();
@@ -965,7 +992,6 @@ void main() {
         .read(appRouterProvider)
         .goNamed('managedRequestDetails', pathParameters: {'id': 'request-a'});
     await tester.pumpAndSettle();
-    await container.read(themeModeProvider.notifier).setDark(true);
     tester.view.physicalSize = const Size(844, 390);
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
@@ -1020,7 +1046,6 @@ void main() {
             'managerEmployeeId': 'employee-a'
           }
         ]);
-    await container.read(themeModeProvider.notifier).setDark(true);
     container.read(appRouterProvider).goNamed('notifications');
     await tester.pumpAndSettle();
     await tester.tap(find.text('Request approved'));
@@ -1066,32 +1091,20 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('theme button switches both ways and restores the saved choice',
+  testWidgets('app stays dark with a light system and saved light preference',
       (tester) async {
-    final container = await pumpApp(tester, savedSession: true);
-    expect(tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
-        ThemeMode.system);
-    container.read(appRouterProvider).goNamed('account');
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Switch to dark mode'));
-    await tester.pumpAndSettle();
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    final container =
+        await pumpApp(tester, savedSession: true, savedDarkMode: false);
     expect(tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
         ThemeMode.dark);
-    final restored = ProviderContainer();
-    addTearDown(restored.dispose);
-    await tester.runAsync(() async {
-      expect(await restored.read(themeModeProvider.future), ThemeMode.dark);
-    });
+    expect(Theme.of(tester.element(find.byType(HomeHeader))).brightness,
+        Brightness.dark);
     container.read(appRouterProvider).goNamed('account');
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Switch to light mode'));
-    await tester.pumpAndSettle();
-    expect(tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
-        ThemeMode.light);
-    await tester.runAsync(() async {
-      final preferences = await SharedPreferences.getInstance();
-      expect(preferences.getBool(ThemeModeController.preferenceKey), isFalse);
-    });
+    expect(find.byTooltip('Switch to dark mode'), findsNothing);
+    expect(find.byTooltip('Switch to light mode'), findsNothing);
   });
 
   testWidgets('Sales shows one record action, overview tiles and filter chips',
@@ -1430,13 +1443,12 @@ void main() {
       final biometrics = TestBiometrics()..allowed = false;
       final container = await pumpApp(tester,
           savedSession: true, biometrics: biometrics, locale: locale);
-      await container.read(themeModeProvider.notifier).setDark(true);
       tester.platformDispatcher.textScaleFactorTestValue = 2;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await tester.pumpAndSettle();
       expect(container.read(sessionProvider), isA<SessionUnavailable>());
       expect(find.text('Test Employee'), findsNothing);
-      expect(find.byType(AppBottomNavBar), findsNothing);
+      expect(find.byType(HodorNavBar), findsNothing);
       expect(
           find.text(
               locale.languageCode == 'en' ? 'Session locked' : 'الجلسة مقفلة'),
@@ -1461,7 +1473,7 @@ void main() {
   testWidgets('navigation stays mounted and stationary between workspace pages',
       (tester) async {
     await pumpApp(tester, savedSession: true);
-    final dock = find.byType(AppBottomNavBar);
+    final dock = find.byType(HodorNavBar);
     final element = tester.element(dock);
     final position = tester.getTopLeft(dock);
     for (final label in [
@@ -1473,7 +1485,7 @@ void main() {
     ]) {
       await tester.tap(find.byTooltip(label));
       await tester.pump();
-      expect(find.byType(AppBottomNavBar), findsOneWidget);
+      expect(find.byType(HodorNavBar), findsOneWidget);
       expect(tester.element(dock), same(element));
       expect(tester.getTopLeft(dock), position);
       await tester.pumpAndSettle();
@@ -1496,6 +1508,65 @@ void main() {
       expect(tester.takeException(), isNull);
     }
   });
+
+  for (final locale in const [Locale('en'), Locale('ar')]) {
+    testWidgets('navigation balances its spacing in ${locale.languageCode}',
+        (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 812);
+      tester.view.padding = const FakeViewPadding(bottom: 34);
+      tester.platformDispatcher.textScaleFactorTestValue = 2.5;
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetPadding);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      await pumpApp(tester,
+          savedSession: true, noEmployee: true, locale: locale);
+      final dock = find.byType(HodorNavBar);
+      final tabs = find.descendant(of: dock, matching: find.byType(Tooltip));
+      final home = tester.getRect(find.descendant(
+          of: dock, matching: find.byTooltip('home.home_title'.tr())));
+      final sideTabs = [
+        for (var i = 0; i < tabs.evaluate().length; i++)
+          if (tester.widget<Tooltip>(tabs.at(i)).message !=
+              'home.home_title'.tr())
+            tester.getRect(tabs.at(i)),
+      ]..sort((a, b) => a.center.dx.compareTo(b.center.dx));
+      expect(sideTabs, hasLength(3));
+      expect(home.center.dx, closeTo(tester.getCenter(dock).dx, 0.5));
+      final start = sideTabs.lastWhere((tab) => tab.center.dx < home.center.dx);
+      final end = sideTabs.firstWhere((tab) => tab.center.dx > home.center.dx);
+      expect(home.left - start.right, greaterThan(0));
+      expect(home.left - start.right, closeTo(end.left - home.right, 0.5));
+      expect(home.top, lessThan(start.top));
+      expect(sideTabs.last.bottom, lessThanOrEqualTo(812 - 34));
+      for (var i = 0; i < tabs.evaluate().length; i++) {
+        final tab = tabs.at(i);
+        final label = tester.widget<Tooltip>(tab).message!;
+        if (label == 'home.home_title'.tr()) continue;
+        final text = find.descendant(of: tab, matching: find.text(label));
+        final tabBounds = tester.getRect(tab);
+        final textBounds = tester.getRect(text);
+        expect(textBounds.left, greaterThan(tabBounds.left), reason: label);
+        expect(textBounds.right, lessThan(tabBounds.right), reason: label);
+        expect(find.ancestor(of: text, matching: find.byType(ClipRRect)),
+            findsNothing,
+            reason: label);
+      }
+      final sideIcons = find.descendant(
+          of: dock,
+          matching: find.byWidgetPredicate(
+              (widget) => widget is HodorIcon && widget.name != 'home'));
+      expect(sideIcons, findsNWidgets(sideTabs.length));
+      final iconY = tester.getCenter(sideIcons.first).dy;
+      for (var i = 1; i < sideTabs.length; i++) {
+        expect(tester.getCenter(sideIcons.at(i)).dy, closeTo(iconY, 0.5));
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets(
       'Home attention replaces shortcuts and confirms loaded empty state',
       (tester) async {
@@ -1505,7 +1576,7 @@ void main() {
         find.text('You’re all caught up. No actions needed.'), findsOneWidget);
     expect(find.text('Your workspace'), findsNothing);
     expect(find.text('Manage your requests'), findsNothing);
-    expect(find.byType(AppBottomNavBar), findsOneWidget);
+    expect(find.byType(HodorNavBar), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -1577,20 +1648,20 @@ void main() {
     expect(screen.attendanceId, recordJson()['id']);
     expect(screen.initialType, 'forgotten-check-out');
     expect(find.byType(NewRequestScreen), findsOneWidget);
-    for (final (input, selected) in [
-      ('12/31/1899', '1899-12-31'),
-      ('01/01/2101', '2101-01-01'),
-    ]) {
-      final field = find.text('Departure date');
-      await tester.ensureVisible(field);
-      await tester.tap(field);
+    expect(find.text('Departure date'), findsNothing);
+    expect(find.text('Departure time'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('same-day request forms omit date pickers', (tester) async {
+    final container = await pumpApp(tester, savedSession: true);
+    final router = container.read(appRouterProvider);
+    for (final type in ['sick', 'urgent', 'mission', 'excuse', 'leave']) {
+      router.goNamed('newRequest', queryParameters: {'type': type});
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Switch to input'));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField).last, input);
-      await tester.tap(find.text('OK'));
-      await tester.pumpAndSettle();
-      expect(find.text(selected), findsOneWidget);
+      final expected = type == 'leave' ? findsOneWidget : findsNothing;
+      expect(find.text('From date'), expected);
+      expect(find.text('To date'), expected);
     }
     expect(tester.takeException(), isNull);
   });
@@ -1605,10 +1676,10 @@ void main() {
     expect(find.text('TE'), findsOneWidget);
     expect(
         find.descendant(
-            of: find.byType(HomeHeader), matching: find.byType(AppCard)),
+            of: find.byType(HomeHeader),
+            matching: find.byKey(const ValueKey('home-attendance-card'))),
         findsOneWidget);
-    await tester.tap(find.descendant(
-        of: find.byType(HomeHeader), matching: find.byType(InkResponse)));
+    await tester.tap(find.text('TE'));
     await tester.pumpAndSettle();
     expect(find.text('EMP-000001'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -1662,7 +1733,7 @@ void main() {
   });
   testWidgets('Home restores elapsed work ring in Arabic and dark mode',
       (tester) async {
-    final container = await pumpApp(tester,
+    await pumpApp(tester,
         savedSession: true,
         locale: const Locale('ar'),
         attendanceRecords: [
@@ -1680,9 +1751,6 @@ void main() {
         of: find.byType(AttendanceWorkProgress),
         matching: find.byType(CircularProgressIndicator)));
     expect(ring.value, closeTo(0.5, 0.001));
-    await container.read(themeModeProvider.notifier).setDark(true);
-    await tester.pumpAndSettle();
-    expect(find.byType(AttendanceWorkProgress), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });
@@ -1709,7 +1777,8 @@ void main() {
         find.descendant(
             of: find.byType(HomeHeader), matching: find.text('22:00 – 06:00')),
         findsOneWidget);
-    expect(find.byIcon(Icons.login_rounded), findsNothing);
+    expect(find.byWidgetPredicate((w) => w is HodorIcon && w.name == 'login'),
+        findsNothing);
     expect(find.byIcon(Icons.logout_rounded), findsNothing);
   });
   testWidgets(
@@ -1725,14 +1794,16 @@ void main() {
     });
     expect(find.textContaining('Test'), findsWidgets);
     expect(find.text('Not checked in'), findsOneWidget);
-    expect(find.byIcon(Icons.login_rounded), findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is HodorIcon && w.name == 'login'),
+        findsNothing);
     expect(find.byType(AttendanceWorkProgress), findsNothing);
     await tester.ensureVisible(find.text('Check in'));
     await tester.tap(find.text('Check in'));
     await tester.pumpAndSettle();
     expect(find.text('Check out'), findsOneWidget);
     expect(find.text('Working'), findsOneWidget);
-    expect(find.byIcon(Icons.logout_rounded), findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is HodorIcon && w.name == 'logout'),
+        findsNothing);
     expect(find.byType(AttendanceWorkProgress), findsOneWidget);
     expect(find.textContaining(' worked'), findsOneWidget);
     await tester.ensureVisible(find.text('Check out'));
@@ -1743,7 +1814,9 @@ void main() {
     expect(capture.calls, 2);
     expect(find.text('Checked out'), findsOneWidget);
     expect(find.byType(AttendanceWorkProgress), findsNothing);
-    expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
+    expect(
+        find.byWidgetPredicate((w) => w is IconChip && w.icon == 'checkCircle'),
+        findsWidgets);
   });
   for (final checkOut in [false, true]) {
     for (final reducedMotion in [false, true]) {
@@ -1765,6 +1838,8 @@ void main() {
         final button = find
             .ancestor(of: find.text(label), matching: find.byType(InkWell))
             .first;
+        expect(find.descendant(of: button, matching: find.byType(HodorIcon)),
+            findsNothing);
         await tester.ensureVisible(button);
         final before = tester.getRect(button);
         double scale(String key) => tester
@@ -1843,7 +1918,9 @@ void main() {
             'An attendance record from 2026-10-04 is still open'),
         findsOneWidget);
     expect(find.text('Check in'), findsNothing);
-    expect(find.byIcon(Icons.edit_calendar_rounded), findsOneWidget);
+    // On the capture button and on the attention row.
+    expect(find.byWidgetPredicate((w) => w is HodorIcon && w.name == 'exitQ'),
+        findsWidgets);
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await tester.pumpAndSettle();
@@ -1858,7 +1935,7 @@ void main() {
   for (final locale in [const Locale('en'), const Locale('ar')]) {
     testWidgets('pending forgotten checkout enables Home check-in in $locale',
         (tester) async {
-      final container = await pumpApp(tester,
+      await pumpApp(tester,
           savedSession: true,
           locale: locale,
           attendanceRecords: [
@@ -1872,7 +1949,6 @@ void main() {
               'managerStage': 'rejected'
             }
           ]);
-      await container.read(themeModeProvider.notifier).setDark(true);
       tester.platformDispatcher.textScaleFactorTestValue = 2;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await tester.pumpAndSettle();
@@ -1931,11 +2007,10 @@ void main() {
   });
   testWidgets('Arabic dark Home summary supports large text landscape',
       (tester) async {
-    final container = await pumpApp(tester,
+    await pumpApp(tester,
         savedSession: true,
         locale: const Locale('ar'),
         attendanceRecords: [recordJson()]);
-    await container.read(themeModeProvider.notifier).setDark(true);
     tester.view.physicalSize = const Size(844, 390);
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
@@ -1953,7 +2028,6 @@ void main() {
       final container = await pumpApp(tester,
           savedSession: true, locale: locale, attendanceRecords: []);
       expect(find.bySemanticsLabel('attendance.check_in'.tr()), findsOneWidget);
-      await container.read(themeModeProvider.notifier).setDark(true);
       container.read(appRouterProvider).goNamed('attendance');
       await tester.pumpAndSettle();
       expect(find.text('attendance.check_in'.tr()), findsNothing);
@@ -2088,7 +2162,6 @@ void main() {
             submittedAt: DateTime.utc(2026, 11, 8, 8, 12),
             photo: image.encodePng(image.Image(width: 40, height: 100)))
       ]);
-      await container.read(themeModeProvider.notifier).setDark(true);
       tester.platformDispatcher.textScaleFactorTestValue = 2;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       container.read(appRouterProvider).goNamed('attendance');
@@ -2203,17 +2276,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
         find.text('Reason (optional, up to 120 characters)'), findsOneWidget);
-    for (var index = 0; index < 2; index++) {
-      final date = find.text('Choose a date').first;
-      await tester.ensureVisible(date);
-      await tester.tap(date);
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Switch to input'));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField).last, '10/05/2026');
-      await tester.tap(find.text('OK'));
-      await tester.pumpAndSettle();
-    }
+    expect(find.text('Choose a date'), findsNothing);
     await tester.ensureVisible(find.text('Submit request'));
     final beforeSubmit = notificationLoads;
     await tester.tap(find.text('Submit request'));
@@ -2260,14 +2323,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('Salary deduction'), findsNothing);
       expect(find.textContaining('خصم الراتب'), findsNothing);
-      final quick = find.text('requests.minutes_short'
-          .tr(namedArgs: {'minutes': '60'}));
+      final quick =
+          find.text('requests.minutes_short'.tr(namedArgs: {'minutes': '60'}));
       await tester.ensureVisible(quick);
       await tester.pumpAndSettle();
       await tester.tap(quick);
       await tester.pumpAndSettle();
-      final minutes = find.byWidgetPredicate((w) =>
-          w is AppTextField && w.label == 'requests.duration'.tr());
+      final minutes = find.byWidgetPredicate(
+          (w) => w is AppTextField && w.label == 'requests.duration'.tr());
       expect(tester.widget<AppTextField>(minutes).controller!.text, '60');
       final scroll = find.byType(SingleChildScrollView).first;
       for (var step = 0; step < 8; step++) {
@@ -2330,7 +2393,7 @@ void main() {
     final container = await pumpApp(tester, savedSession: true);
     container
         .read(appRouterProvider)
-        .goNamed('newRequest', queryParameters: {'type': 'sick'});
+        .goNamed('newRequest', queryParameters: {'type': 'leave'});
     await tester.pumpAndSettle();
     expect(find.text('1 day'), findsNothing);
     for (final date in ['10/05/2026', '10/07/2026']) {
@@ -2397,7 +2460,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('request type card opens the matching form with dates in view',
+  testWidgets('request type card opens the matching form with same-day details',
       (tester) async {
     final container = await pumpApp(tester, savedSession: true);
     container.read(appRouterProvider).goNamed('requests');
@@ -2410,8 +2473,9 @@ void main() {
     final selector = find.byWidgetPredicate((widget) =>
         widget is AppDropdown<String> && widget.label == 'requests.type'.tr());
     expect(tester.widget<AppDropdown<String>>(selector).value, 'sick');
-    expect(find.text('requests.from'.tr()).hitTestable(), findsOneWidget);
-    expect(find.text('requests.to'.tr()).hitTestable(), findsOneWidget);
+    expect(find.text('requests.from'.tr()), findsNothing);
+    expect(find.text('requests.to'.tr()), findsNothing);
+    expect(find.text('requests.same_day'.tr()), findsOneWidget);
     await tester.tap(selector);
     await tester.pumpAndSettle();
     await tester.tap(find.text('requests.types.excuse'.tr()).last);
@@ -2440,24 +2504,21 @@ void main() {
             requestJson(id: 'request-c', status: 'rejected'),
             requestJson(id: 'request-d', status: 'withdrawn'),
           ]);
-      if (arabic) {
-        await container.read(themeModeProvider.notifier).setDark(true);
-      }
       container.read(appRouterProvider).goNamed('requests');
       await tester.pumpAndSettle();
+      // Type cells share one column width.
       final typeCards = find.descendant(
-          of: find.byType(RequestTypeCards), matching: find.byType(AppCard));
-      final cardSize = tester.getSize(typeCards.first);
+          of: find.byType(RequestTypeCards),
+          matching: find.byWidgetPredicate(
+              (w) => w is HodorPressable && w.onTap != null));
+      final cardWidth = tester.getSize(typeCards.first).width;
       for (final card in typeCards.evaluate()) {
-        expect(tester.getSize(find.byWidget(card.widget)), cardSize);
+        expect(tester.getSize(find.byWidget(card.widget)).width, cardWidth);
       }
-      for (final icon in [
-        Icons.schedule_rounded,
-        Icons.check_circle_outline_rounded,
-        Icons.cancel_outlined,
-        Icons.remove_circle_outline_rounded
-      ]) {
-        await tester.ensureVisible(find.byIcon(icon));
+      for (final status in ['pending', 'approved', 'rejected', 'withdrawn']) {
+        await tester.ensureVisible(find.descendant(
+            of: find.byType(HodorBadge),
+            matching: find.text(requestStatusLabel(status))));
         expect(tester.takeException(), isNull);
       }
       final type = find.text('requests.types.sick'.tr()).last;
@@ -2489,7 +2550,10 @@ void main() {
             _ => container.read(sessionProvider),
           };
       final previous = currentState();
-      final cardCount = find.byType(AppCard).evaluate().length;
+      int cards() =>
+          find.byType(AppCard).evaluate().length +
+          find.byType(GlassCard).evaluate().length;
+      final cardCount = cards();
       expect(cardCount, greaterThan(0));
       gate = Completer<void>();
       for (final lifecycle in [
@@ -2506,7 +2570,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.byType(CircularProgressIndicator), findsNothing);
       expect(find.byType(RefreshProgressIndicator), findsNothing);
-      expect(find.byType(AppCard).evaluate().length, cardCount);
+      expect(cards(), cardCount);
       expect(currentState(), same(previous));
       gate.complete();
       await tester.pumpAndSettle();
@@ -2517,7 +2581,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.byType(RefreshProgressIndicator), findsOneWidget);
-      expect(find.byType(AppCard).evaluate().length, cardCount);
+      expect(cards(), cardCount);
       gate.complete();
       await tester.pumpAndSettle();
       expect(find.byType(RefreshProgressIndicator), findsNothing);
@@ -2667,12 +2731,144 @@ void main() {
     await tester.ensureVisible(find.text('Preview'));
     await tester.tap(find.text('Preview'));
     await tester.pumpAndSettle();
-    expect(find.byType(Image), findsOneWidget);
+    final preview = find.byWidgetPredicate((widget) =>
+        widget is Image && widget.semanticLabel == 'private-note.png');
+    expect(preview, findsOneWidget);
     container.read(authRepositoryProvider).logout();
     await tester.pumpAndSettle();
+    expect(preview, findsNothing);
     expect(find.text('private-note.png'), findsNothing);
     expect(find.byType(AlertDialog), findsNothing);
     expect(container.read(requestsProvider).items, isEmpty);
     expect(tester.takeException(), isNull);
+  });
+
+  group('iPhone Duo layout', () {
+    const displays = {
+      'outer portrait': Size(466, 678),
+      'outer landscape': Size(678, 466),
+      'inner portrait': Size(626, 890),
+      'inner landscape': Size(890, 626),
+    };
+
+    Future<void> setDisplay(WidgetTester tester, Size size) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      await tester.pumpAndSettle();
+    }
+
+    for (final locale in const [Locale('en'), Locale('ar')]) {
+      for (final MapEntry(key: name, value: size) in displays.entries) {
+        testWidgets('every screen fits $name (${locale.languageCode})',
+            (tester) async {
+          final request = requestJson();
+          final activity = salesJson();
+          final container = await pumpApp(tester,
+              savedSession: true,
+              locale: locale,
+              salesSubmit: true,
+              salesReview: true,
+              requests: [request],
+              managedRequests: [request],
+              notifications: [notificationJson()],
+              salesActivities: [activity]);
+          await setDisplay(tester, size);
+          final router = container.read(appRouterProvider);
+          for (final route in [
+            AppRoutes.home,
+            AppRoutes.attendance,
+            AppRoutes.requests,
+            AppRoutes.account,
+            AppRoutes.sales,
+            AppRoutes.teamSales,
+            AppRoutes.newSalesActivity,
+            '/sales/activities/${activity['id']}',
+            '/sales/activities/${activity['id']}/edit',
+            AppRoutes.notifications,
+            AppRoutes.departmentReviews,
+            '/department-reviews/${request['id']}',
+            AppRoutes.newRequest,
+            '/requests/${request['id']}',
+            AppRoutes.changePassword,
+          ]) {
+            router.go(route);
+            await tester.pumpAndSettle();
+            expect(tester.takeException(), isNull, reason: route);
+            final page = find
+                .byWidgetPredicate((widget) =>
+                    widget is ConstrainedBox &&
+                    widget.constraints.maxWidth == AppLayout.contentMaxWidth)
+                .last;
+            expect(tester.getSize(page).width,
+                lessThanOrEqualTo(AppLayout.contentMaxWidth),
+                reason: route);
+            expect(tester.getCenter(page).dx, closeTo(size.width / 2, 1),
+                reason: route);
+          }
+        });
+      }
+
+      testWidgets('admin dashboard fits both displays (${locale.languageCode})',
+          (tester) async {
+        final container = await pumpApp(tester,
+            savedSession: true, admin: true, locale: locale);
+        container.read(appRouterProvider).go(AppRoutes.adminDashboard);
+        for (final size in displays.values) {
+          await setDisplay(tester, size);
+          expect(tester.takeException(), isNull, reason: '$size');
+        }
+      });
+    }
+
+    for (final locale in const [Locale('en'), Locale('ar')]) {
+      testWidgets('login fits both displays (${locale.languageCode})',
+          (tester) async {
+        await pumpApp(tester, locale: locale);
+        for (final size in displays.values) {
+          await setDisplay(tester, size);
+          expect(find.byType(LoginScreen), findsOneWidget);
+          expect(tester.takeException(), isNull, reason: '$size');
+        }
+      });
+    }
+
+    test('scaling is capped on Duo and unchanged on regular phones', () {
+      const base = Size(360, 690);
+      expect(AppLayout.designSizeFor(const Size(430, 932), base), base);
+      for (final size in displays.values) {
+        final design = AppLayout.designSizeFor(size, base);
+        expect(size.width / design.width,
+            lessThanOrEqualTo(AppLayout.maxScale + 0.001));
+      }
+    });
+
+    testWidgets('folding keeps typed input', (tester) async {
+      final container = await pumpApp(tester, savedSession: true);
+      container.read(appRouterProvider).go(AppRoutes.changePassword);
+      await setDisplay(tester, displays['outer portrait']!);
+      await tester.enterText(find.byType(TextFormField).first, 'kept-value');
+      await setDisplay(tester, displays['inner portrait']!);
+      expect(find.text('kept-value'), findsOneWidget);
+      await setDisplay(tester, displays['outer portrait']!);
+      expect(find.text('kept-value'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('folding resizes const private widgets', (tester) async {
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      tester.view.physicalSize = displays['outer portrait']!;
+      tester.view.devicePixelRatio = 1;
+      await tester.pumpWidget(const ScreenUtilWrapper(
+          child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: Align(child: _ScaledBox()))));
+      await tester.pump();
+      final outer = tester.getSize(find.byType(_ScaledBox)).width;
+      await setDisplay(tester, displays['inner portrait']!);
+      final inner = tester.getSize(find.byType(_ScaledBox)).width;
+      expect(inner, closeTo(16 * AppLayout.maxScale, 0.01));
+      expect(inner, greaterThan(outer));
+    });
   });
 }

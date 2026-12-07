@@ -1,6 +1,7 @@
 import 'package:hodour/src/imports/imports.dart';
 import '../../data/models/attendance_totals.dart';
 
+/// Completed time and visit counts, shown inside the Attendance hero card.
 class AttendanceOverview extends StatelessWidget {
   const AttendanceOverview(
       {super.key, required this.totals, required this.filtered});
@@ -9,51 +10,57 @@ class AttendanceOverview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final foreground = context.appColors.onHomeBlue;
-    Widget metric(IconData icon, int value, String label) => Expanded(
+    final t = context.hodorText;
+    final number = NumberFormat.decimalPattern(context.locale.toString());
+    Widget metric(String icon, int value, String label, Duration phase) =>
+        Expanded(
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          ExcludeSemantics(child: Icon(icon, color: foreground)),
-          SizedBox(height: AppSpacing.sm),
-          Text(
-              NumberFormat.decimalPattern(context.locale.toString())
-                  .format(value),
-              style: context.textTheme.headlineSmall
-                  ?.copyWith(color: foreground, fontWeight: FontWeight.w700)),
+          IconChip(icon, size: 46, phase: phase),
+          const SizedBox(height: 12),
+          Text(number.format(value),
+              style: t.bigNumber.copyWith(color: HodorColors.onHero)),
+          const SizedBox(height: 2),
           Text(label.tr(),
-              style: context.textTheme.bodySmall?.copyWith(color: foreground)),
+              style: t.value
+                  .copyWith(fontSize: 14, color: HodorColors.onHeroMuted)),
         ]));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SizedBox(height: AppSpacing.lg),
+      const SizedBox(height: 22),
       Text('attendance.completed_time'.tr(),
-          style: context.textTheme.bodyMedium?.copyWith(color: foreground)),
-      SizedBox(height: AppSpacing.xs),
-      Text(
-          'attendance.duration_value'.tr(namedArgs: {
-            'hours': NumberFormat.decimalPattern(context.locale.toString())
-                .format(totals.completedTime.inHours),
-            'minutes': NumberFormat.decimalPattern(context.locale.toString())
-                .format(totals.completedTime.inMinutes % 60),
-          }),
-          style: context.textTheme.displaySmall?.copyWith(
-              color: foreground,
-              fontWeight: FontWeight.w700,
-              fontFeatures: const [FontFeature.tabularFigures()])),
-      SizedBox(height: AppSpacing.md),
-      Divider(color: foreground.withValues(alpha: 0.3)),
-      SizedBox(height: AppSpacing.md),
+          style:
+              t.value.copyWith(fontSize: 15, color: HodorColors.onHeroMuted)),
+      const SizedBox(height: 4),
+      FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: AlignmentDirectional.centerStart,
+        child: Text(
+            'attendance.duration_value'.tr(namedArgs: {
+              'hours': number.format(totals.completedTime.inHours),
+              'minutes': number.format(totals.completedTime.inMinutes % 60),
+            }),
+            style: t.display.copyWith(
+                color: HodorColors.onHero,
+                fontFeatures: const [FontFeature.tabularFigures()])),
+      ),
+      const SizedBox(height: 18),
+      const HodorDivider(onBlue: true),
+      const SizedBox(height: 18),
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        metric(Icons.event_available_outlined, totals.visits,
-            'attendance.recorded_visits'),
-        SizedBox(width: AppSpacing.md),
-        metric(Icons.schedule_rounded, totals.lateArrivals,
-            'attendance.late_arrivals'),
+        metric('calendarCheck', totals.visits, 'attendance.recorded_visits',
+            Duration.zero),
+        const SizedBox(width: 16),
+        metric('clock', totals.lateArrivals, 'attendance.late_arrivals',
+            const Duration(milliseconds: 1200)),
       ]),
-      SizedBox(height: AppSpacing.lg),
+      const SizedBox(height: 18),
       Text(
           (filtered ? 'attendance.filtered_scope' : 'attendance.overview_scope')
               .tr(),
-          style: context.textTheme.bodySmall?.copyWith(color: foreground)),
+          style: t.small.copyWith(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: HodorColors.onHeroMuted)),
     ]);
   }
 }

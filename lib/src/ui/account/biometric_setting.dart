@@ -41,25 +41,45 @@ class _BiometricSettingState extends State<BiometricSetting> {
         }));
   }
 
+  /// A security-list row: chip, title, explanation and the toggle.
   @override
-  Widget build(BuildContext context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          MergeSemantics(
-              child: AppSwitch(
+  Widget build(BuildContext context) {
+    final t = context.hodorText;
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+        const IconChip('faceid', size: 46),
+        const SizedBox(width: 12),
+        Expanded(
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(
+                  child: Text('auth.biometric_setting'.tr(),
+                      style: t.value.copyWith(height: 1.3))),
+              const SizedBox(width: 10),
+              HodorToggle(
                   value: _enabled,
                   label: 'auth.biometric_setting'.tr(),
-                  enabled: !_state.isLoading,
-                  onChanged: _change)),
-          Text('auth.biometric_hint'.tr(), style: context.textTheme.bodySmall),
-          if (_state case RequestFailure(:final failure))
-            Semantics(
-                liveRegion: true,
-                child: Text(
-                    failure is BiometricFailure
-                        ? failure.message.tr()
-                        : failure.message,
-                    style: TextStyle(color: context.colors.error))),
-        ],
-      );
+                  onChanged: _state.isLoading ? null : _change),
+            ]),
+            const SizedBox(height: 6),
+            Text('auth.biometric_hint'.tr(),
+                style: t.small.copyWith(fontSize: 12.5)),
+            if (_state case RequestFailure(:final failure))
+              Semantics(
+                  liveRegion: true,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                        failure is BiometricFailure
+                            ? failure.message.tr()
+                            : failure.message,
+                        style: t.small.copyWith(color: context.hodor.danger)),
+                  )),
+          ]),
+        ),
+      ]),
+    );
+  }
 }

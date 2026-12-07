@@ -51,15 +51,10 @@ class AppChip extends StatelessWidget {
         );
       }
 
-      return FilterChip(
-        label: Text(label),
-        avatar: avatar,
-        selected: selected,
-        onSelected: onSelected,
-        selectedColor: cs.secondaryContainer,
-        checkmarkColor: cs.onSecondaryContainer,
-        shape: const RoundedRectangleBorder(borderRadius: AppBorders.full),
-      );
+      return _HodorFilterChip(
+          label: label,
+          selected: selected,
+          onTap: () => onSelected!(!selected));
     }
 
     final bg = selected ? cs.secondaryContainer : cs.surfaceContainerHighest;
@@ -116,6 +111,70 @@ class AppChip extends StatelessWidget {
               ),
             ],
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// HODOR filter chip (spec §5.10): glass pill; when selected, a gradient
+/// border, cyan check and glow.
+class _HodorFilterChip extends StatelessWidget {
+  const _HodorFilterChip(
+      {required this.label, required this.selected, required this.onTap});
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.hodor;
+    final r = BorderRadius.circular(22);
+    final d = context.reduceMotion ? Duration.zero : AppDurations.fast;
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: HodorPressable(
+        onTap: onTap,
+        borderRadius: r,
+        child: AnimatedContainer(
+          duration: d,
+          padding: EdgeInsets.all(selected ? 1.5 : 1),
+          decoration: BoxDecoration(
+            borderRadius: r,
+            gradient: selected ? HodorGradients.primary : null,
+            color: selected ? null : p.chipBorder,
+            boxShadow: selected
+                ? const [BoxShadow(color: Color(0x4000B4FF), blurRadius: 16)]
+                : null,
+          ),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 37),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(21),
+              color: selected
+                  ? (p.isDark ? const Color(0xFF070E26) : Colors.white)
+                  : (p.isDark
+                      ? const Color(0xFF070B1C)
+                      : const Color(0xFFF7F9FF)),
+            ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              if (selected) ...[
+                const HodorIcon('check', size: 16, color: HodorColors.cyan),
+                const SizedBox(width: 8),
+              ],
+              Flexible(
+                child: Text(label,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.hodorText.value.copyWith(
+                        fontSize: 14,
+                        color:
+                            selected ? p.text : p.text.withValues(alpha: .85))),
+              ),
+            ]),
+          ),
         ),
       ),
     );

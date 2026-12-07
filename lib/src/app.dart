@@ -1,6 +1,5 @@
 import 'package:hodour/src/imports/core_imports.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'theme/theme_mode_provider.dart';
 import 'ui/notifications/notification_refresh.dart';
 import 'ui/sales/sales_refresh.dart';
 import 'ui/attendance/attendance_monitoring.dart';
@@ -23,9 +22,8 @@ class App extends ConsumerWidget {
     return MaterialApp.router(
       onGenerateTitle: (context) => 'design.portal'.tr(context: context),
       debugShowCheckedModeBanner: false,
-      theme: buildLightTheme(primaryColorHex: '#2457A7'),
       darkTheme: buildDarkTheme(primaryColorHex: '#2457A7'),
-      themeMode: ref.watch(themeModeProvider).value ?? ThemeMode.system,
+      themeMode: ThemeMode.dark,
       routerConfig: ref.watch(appRouterProvider),
       localizationsDelegates: context.localizationDelegates,
       supportedLocales: context.supportedLocales,
@@ -41,15 +39,12 @@ class App extends ConsumerWidget {
         if (const bool.fromEnvironment('ENABLE_UPDATE_CHECK')) {
           current = UpdateGate(child: current);
         }
-        final brightness = Theme.of(context).brightness;
         return AnnotatedRegion<SystemUiOverlayStyle>(
-          value: SystemUiOverlayStyle(
+          value: const SystemUiOverlayStyle(
             statusBarColor: Colors.transparent,
             systemStatusBarContrastEnforced: false,
-            statusBarBrightness: brightness,
-            statusBarIconBrightness: brightness == Brightness.dark
-                ? Brightness.light
-                : Brightness.dark,
+            statusBarBrightness: Brightness.dark,
+            statusBarIconBrightness: Brightness.light,
           ),
           child: ColoredBox(
               color: Theme.of(context).colorScheme.surface, child: current),

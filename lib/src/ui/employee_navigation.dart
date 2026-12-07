@@ -1,11 +1,11 @@
 import 'package:hodour/src/imports/imports.dart';
-import '../theme/theme_toggle_button.dart';
 import 'notifications/notification_button.dart';
 import 'auth/providers/session_provider.dart';
 import 'admin/admin_dashboard_provider.dart';
 
 /// Bottom navigation for the workspace shell. Tabs depend on the account:
 /// admins get the company dashboard, employees with a profile get sales.
+/// Home is the raised centre button; the rest split around it.
 class EmployeeNavigation extends ConsumerWidget {
   const EmployeeNavigation({super.key, required this.location});
 
@@ -17,60 +17,42 @@ class EmployeeNavigation extends ConsumerWidget {
     final hasEmployee = ref
         .watch(sessionProvider.select((s) => s.userOrNull?.employee != null));
     final isAdmin = ref.watch(isAdminProvider);
-    final tabs = <(String, String, AppBottomNavItem)>[
+    final tabs = <(String, String, HodorNavItem)>[
       (
         'home',
         AppRoutes.home,
-        AppBottomNavItem(
-            label: 'home.home_title'.tr(),
-            icon: Icons.home_outlined,
-            activeIcon: Icons.home_rounded)
+        HodorNavItem(label: 'home.home_title'.tr(), icon: 'home')
       ),
       (
         'attendance',
         AppRoutes.attendance,
-        AppBottomNavItem(
-            label: 'attendance.nav_label'.tr(),
-            icon: Icons.calendar_month_outlined,
-            activeIcon: Icons.calendar_month_rounded)
+        HodorNavItem(label: 'attendance.nav_label'.tr(), icon: 'calendarGrid')
       ),
       (
         'requests',
         AppRoutes.requests,
-        AppBottomNavItem(
-            label: 'requests.title'.tr(),
-            icon: Icons.description_outlined,
-            activeIcon: Icons.description_rounded)
+        HodorNavItem(label: 'requests.title'.tr(), icon: 'file')
       ),
       if (isAdmin)
         (
           'adminDashboard',
           AppRoutes.adminDashboard,
-          AppBottomNavItem(
-              label: 'admin.nav_label'.tr(),
-              icon: Icons.insights_outlined,
-              activeIcon: Icons.insights_rounded)
+          HodorNavItem(label: 'admin.nav_label'.tr(), icon: 'building')
         ),
       (
         'account',
         AppRoutes.account,
-        AppBottomNavItem(
-            label: 'account.title'.tr(),
-            icon: Icons.person_outline_rounded,
-            activeIcon: Icons.person_rounded)
+        HodorNavItem(label: 'account.title'.tr(), icon: 'user')
       ),
       if (hasEmployee)
         (
           'sales',
           AppRoutes.sales,
-          AppBottomNavItem(
-              label: 'sales.title'.tr(),
-              icon: Icons.trending_up_rounded,
-              activeIcon: Icons.trending_up_rounded)
+          HodorNavItem(label: 'sales.title'.tr(), icon: 'trend')
         ),
     ];
     final current = tabs.indexWhere((tab) => tab.$2 == location);
-    return AppBottomNavBar(
+    return HodorNavBar(
       featuredIndex: 0,
       currentIndex: current < 0 ? 0 : current,
       onTap: (value) => context.goNamed(tabs[value].$1),
@@ -79,48 +61,62 @@ class EmployeeNavigation extends ConsumerWidget {
   }
 }
 
+/// Hero header used by secondary pages (notifications, reviews, admin,
+/// change password): icon chip, theme + bell, title and subtitle.
 class EmployeeHeading extends StatelessWidget {
   const EmployeeHeading(
       {super.key,
       required this.title,
       required this.subtitle,
-      required this.icon});
+      required this.icon,
+      this.chipIcon});
   final String title, subtitle;
   final IconData icon;
+
+  /// HODOR asset icon for the chip; falls back to [icon] in a gradient tile.
+  final String? chipIcon;
+
   @override
-  Widget build(BuildContext context) => Container(
-        margin: EdgeInsets.only(bottom: AppSpacing.lg),
-        padding: EdgeInsets.all(AppSpacing.ml),
-        decoration: BoxDecoration(
-            color: context.appColors.homeBlue, borderRadius: AppBorders.lg),
+  Widget build(BuildContext context) {
+    final t = context.hodorText;
+    return Padding(
+      padding: EdgeInsets.only(bottom: AppSpacing.lg),
+      child: GlassCard.hero(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Expanded(
-                child: Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Container(
-                      padding: EdgeInsets.all(AppSpacing.md),
-                      decoration: BoxDecoration(
-                          color: context.appColors.homeTrack,
-                          borderRadius: AppBorders.lg),
-                      child:
-                          Icon(icon, color: context.colors.onPrimaryContainer),
-                    ))),
-            ThemeToggleButton(color: context.appColors.onHomeBlue),
-            NotificationButton(
-                color: context.appColors.onHomeBlue, dotBadge: true),
+            if (chipIcon != null)
+              IconChip(chipIcon!, size: 48)
+            else
+              ExcludeSemantics(
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    gradient: HodorGradients.chip,
+                    borderRadius: BorderRadius.circular(12),
+                    border:
+                        Border.all(color: const Color(0x59FFFFFF), width: .8),
+                    boxShadow: const [
+                      BoxShadow(color: Color(0x8000B4FF), blurRadius: 14)
+                    ],
+                  ),
+                  child: Icon(icon, color: Colors.white, size: 22),
+                ),
+              ),
+            const Spacer(),
+            const NotificationButton(onBlue: true, dotBadge: true),
           ]),
-          SizedBox(height: AppSpacing.md),
+          const SizedBox(height: 18),
           Semantics(
               header: true,
               child: Text(title,
-                  style: context.textTheme.headlineMedium?.copyWith(
-                      color: context.appColors.onHomeBlue,
-                      fontWeight: FontWeight.w600))),
-          SizedBox(height: AppSpacing.sm),
+                  style:
+                      t.h1.copyWith(fontSize: 28, color: HodorColors.onHero))),
+          const SizedBox(height: 6),
           Text(subtitle,
-              style: context.textTheme.bodyMedium
-                  ?.copyWith(color: context.appColors.onHomeBlue)),
+              style: t.body.copyWith(color: HodorColors.onHeroMuted)),
         ]),
-      );
+      ),
+    );
+  }
 }

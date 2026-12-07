@@ -17,65 +17,62 @@ class _RequestCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final appColors = context.appColors;
-    final (statusColor, statusIcon) = switch (item.status) {
-      'approved' => (appColors.success, Icons.check_circle_outline_rounded),
-      'rejected' => (colors.error, Icons.cancel_outlined),
-      'pending' => (appColors.warning, Icons.schedule_rounded),
-      _ => (colors.onSurfaceVariant, Icons.remove_circle_outline_rounded),
+    final p = context.hodor;
+    final t = context.hodorText;
+    final tone = switch (item.status) {
+      'approved' => HodorTone.success,
+      'rejected' => HodorTone.danger,
+      'pending' => HodorTone.late,
+      _ => HodorTone.neutral,
     };
     final days = requestDayCount(item.from, item.to);
     void open() =>
         context.pushNamed('requestDetails', pathParameters: {'id': item.id});
-    return AppCard(
+    return GlassCard(
+        blur: false,
+        radius: HodorSize.rTile,
         onTap: open,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            RequestTypeBadge(type: item.type),
-            SizedBox(width: AppSpacing.md),
+          Row(children: [
+            IconChip(requestTypeAsset(item.type), size: 50),
+            const SizedBox(width: 10),
             Expanded(
                 child: Text(requestTypeLabel(item.type),
-                    style: context.textTheme.titleMedium)),
+                    style: t.value.copyWith(fontSize: 16.5))),
+            const SizedBox(width: 8),
+            Flexible(
+                child: Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: HodorBadge(
+                        label: requestStatusLabel(item.status), tone: tone))),
           ]),
-          SizedBox(height: AppSpacing.md),
-          Container(
-              padding: EdgeInsets.symmetric(
-                  horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
-              decoration: BoxDecoration(
-                  color: statusColor.withValues(alpha: 0.1),
-                  borderRadius: AppBorders.full),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(statusIcon, color: statusColor, size: AppSpacing.md),
-                SizedBox(width: AppSpacing.xs),
-                Flexible(
-                    child: Text(requestStatusLabel(item.status),
-                        style: context.textTheme.labelLarge
-                            ?.copyWith(color: colors.onSurface))),
-              ])),
-          SizedBox(height: AppSpacing.md),
+          const SizedBox(height: 16),
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Icon(Icons.date_range_outlined,
-                color: colors.onSurfaceVariant, size: AppSpacing.ml),
-            SizedBox(width: AppSpacing.sm),
+            const HodorIcon('calendar', size: 18, color: HodorColors.sky),
+            const SizedBox(width: 8),
             Expanded(
                 child: Text(
                     item.from == null
                         ? 'requests.departure_request'.tr()
-                        : '${item.from} – ${item.to}'
-                            '${days == null ? '' : ' · ${requestDaysLabel(days)}'}',
-                    style: context.textTheme.bodyMedium)),
+                        : item.from == item.to
+                            ? item.from!
+                            : '${item.from} – ${item.to}'
+                                '${days == null ? '' : ' · ${requestDaysLabel(days)}'}',
+                    style: t.value.copyWith(fontSize: 14.5))),
           ]),
           if (item.reason.isNotEmpty) ...[
-            SizedBox(height: AppSpacing.sm),
+            const SizedBox(height: 8),
             Text(item.reason,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: context.textTheme.bodyMedium
-                    ?.copyWith(color: colors.onSurfaceVariant)),
+                style: t.body.copyWith(color: p.muted)),
           ],
-          SizedBox(height: AppSpacing.sm),
-          AppTextButton(label: 'requests.details'.tr(), onPressed: open),
+          const SizedBox(height: 6),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child:
+                AppTextButton(label: 'requests.details'.tr(), onPressed: open),
+          ),
         ]));
   }
 }
@@ -113,6 +110,66 @@ class _RequestsScreenState extends ConsumerState<RequestsScreen>
     final managed = ref.watch(managedRequestsProvider);
     final employee =
         ref.watch(sessionProvider.select((s) => s.userOrNull?.employee));
+    final p = context.hodor;
+    final t = context.hodorText;
+    final locked = state.busy || state.pending != null;
+    final items = _filtered(state);
+    var block = 0;
+
+    final filters = GlassCard(
+        radius: 26,
+        padding: const EdgeInsets.fromLTRB(18, 20, 18, 8),
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          LayoutBuilder(builder: (context, c) {
+            final status = AppDropdown<String>(
+                label: 'requests.status_filter'.tr(),
+                value: _status ?? '',
+                items: [
+                  AppDropdownItem(
+                      value: '', label: 'requests.all_statuses'.tr()),
+                  for (final status in requestStatuses)
+                    AppDropdownItem(
+                        value: status, label: requestStatusLabel(status))
+                ],
+                onChanged: (value) =>
+                    setState(() => _status = value == '' ? null : value));
+            final type = AppDropdown<String>(
+                label: 'requests.type'.tr(),
+                value: _type ?? '',
+                items: [
+                  AppDropdownItem(value: '', label: 'requests.all_types'.tr()),
+                  for (final type in requestTypes)
+                    AppDropdownItem(value: type, label: requestTypeLabel(type))
+                ],
+                onChanged: (value) =>
+                    setState(() => _type = value == '' ? null : value));
+            // Side by side when there's room, stacked for large text.
+            if (c.maxWidth < 300 ||
+                MediaQuery.textScalerOf(context).scale(1) > 1.4) {
+              return Column(
+                  children: [status, const SizedBox(height: 14), type]);
+            }
+            return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(child: status),
+              const SizedBox(width: 14),
+              Expanded(child: type),
+            ]);
+          }),
+          const SizedBox(height: 18),
+          const HodorDivider(),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: TextButton(
+                onPressed: () => setState(() {
+                      _status = null;
+                      _type = null;
+                    }),
+                child: Text('requests.clear_filters'.tr(),
+                    style: t.link.copyWith(fontSize: 16))),
+          ),
+        ]));
+
     return AppScaffold(
         body: SafeArea(
             bottom: false,
@@ -120,147 +177,103 @@ class _RequestsScreenState extends ConsumerState<RequestsScreen>
                 onRefresh: () => ref.read(requestsProvider.notifier).refresh(),
                 child: SingleChildScrollView(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: EdgeInsets.all(AppSpacing.lg.w).copyWith(
-                        bottom: AppSpacing.lg.w +
+                    padding: EdgeInsets.fromLTRB(
+                        HodorSize.screenH,
+                        20,
+                        HodorSize.screenH,
+                        HodorSize.navClearance +
                             MediaQuery.paddingOf(context).bottom),
                     child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          AppCard(
-                              color: context.appColors.homeBlue,
-                              child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Icon(Icons.description_rounded,
-                                        color: context.appColors.onHomeBlue,
-                                        size: AppSpacing.xl),
-                                    SizedBox(height: AppSpacing.md),
-                                    Semantics(
-                                        header: true,
-                                        child: Text('requests.title'.tr(),
-                                            style: context
-                                                .textTheme.headlineMedium
-                                                ?.copyWith(
-                                                    color: context.appColors
-                                                        .onHomeBlue))),
-                                    SizedBox(height: AppSpacing.xs),
-                                    Text('design.requests_hint'.tr(),
-                                        style: context.textTheme.bodyMedium
-                                            ?.copyWith(
-                                                color: context
-                                                    .appColors.onHomeBlue)),
-                                    if (employee != null) ...[
-                                      SizedBox(height: AppSpacing.lg),
-                                      AppButton(
-                                          label: 'requests.new'.tr(),
-                                          color: context
-                                              .colors.surfaceContainerLow,
-                                          textColor: context.colors.primary,
-                                          prefixIcon: Icon(Icons.add_rounded,
-                                              color: context.colors.primary),
-                                          onPressed: state.busy ||
-                                                  state.pending != null
-                                              ? null
-                                              : () => context
-                                                  .pushNamed('newRequest')),
-                                    ],
-                                  ])),
-                          SizedBox(height: AppSpacing.lg),
+                          Semantics(
+                                  header: true,
+                                  child:
+                                      Text('requests.title'.tr(), style: t.h1))
+                              .riseIn(block++),
+                          const SizedBox(height: 8),
+                          Text('design.requests_hint'.tr(),
+                                  style: t.body.copyWith(fontSize: 15.5))
+                              .riseIn(block++),
+                          if (employee != null) ...[
+                            const SizedBox(height: 22),
+                            GradientButton(
+                                    label: 'requests.new'.tr(),
+                                    icon: 'plus',
+                                    fontSize: 17,
+                                    onPressed: locked
+                                        ? null
+                                        : () => context.pushNamed('newRequest'))
+                                .riseIn(block++),
+                          ],
+                          const SizedBox(height: HodorSize.sectionTop),
                           if (employee == null)
-                            Text('account.no_employee'.tr())
+                            Text('account.no_employee'.tr(), style: t.body)
                           else ...[
-                            Semantics(
-                                header: true,
-                                child: Text('requests.type'.tr(),
-                                    style: context.textTheme.titleLarge)),
-                            SizedBox(height: AppSpacing.md),
+                            HodorSectionTitle('requests.type'.tr())
+                                .riseIn(block++),
+                            const SizedBox(height: 14),
                             RequestTypeCards(
-                                onSelected: state.busy || state.pending != null
-                                    ? null
-                                    : (type) => context.pushNamed('newRequest',
-                                        queryParameters: {'type': type})),
-                            SizedBox(height: AppSpacing.lg),
-                            if (managed.items.isNotEmpty)
-                              AppTextButton(
-                                  label: 'notifications.department'.tr(),
-                                  onPressed: () =>
-                                      context.pushNamed('departmentReviews')),
-                            SizedBox(height: AppSpacing.lg.h),
-                            AppCard(
-                                child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: [
-                                  AppDropdown<String>(
-                                      label: 'requests.status_filter'.tr(),
-                                      value: _status ?? '',
-                                      items: [
-                                        AppDropdownItem(
-                                            value: '',
-                                            label:
-                                                'requests.all_statuses'.tr()),
-                                        for (final status in requestStatuses)
-                                          AppDropdownItem(
-                                              value: status,
-                                              label: requestStatusLabel(status))
-                                      ],
-                                      onChanged: (value) => setState(() =>
-                                          _status =
-                                              value == '' ? null : value)),
-                                  SizedBox(height: AppSpacing.md.h),
-                                  AppDropdown<String>(
-                                      label: 'requests.type'.tr(),
-                                      value: _type ?? '',
-                                      items: [
-                                        AppDropdownItem(
-                                            value: '',
-                                            label: 'requests.all_types'.tr()),
-                                        for (final type in requestTypes)
-                                          AppDropdownItem(
-                                              value: type,
-                                              label: requestTypeLabel(type))
-                                      ],
-                                      onChanged: (value) => setState(() =>
-                                          _type = value == '' ? null : value)),
-                                  AppTextButton(
-                                      label: 'requests.clear_filters'.tr(),
-                                      onPressed: () => setState(() {
-                                            _status = null;
-                                            _type = null;
-                                          })),
-                                ])),
-                            SizedBox(height: AppSpacing.md),
+                                    onSelected: locked
+                                        ? null
+                                        : (type) => context.pushNamed(
+                                            'newRequest',
+                                            queryParameters: {'type': type}))
+                                .riseIn(block++),
+                            if (managed.items.isNotEmpty) ...[
+                              const SizedBox(height: 12),
+                              GlassCard(
+                                blur: false,
+                                radius: HodorSize.rTile,
+                                padding: EdgeInsets.zero,
+                                child: HodorListRow(
+                                    icon: 'calendarCheck',
+                                    title: 'notifications.department'.tr(),
+                                    onTap: () =>
+                                        context.pushNamed('departmentReviews')),
+                              ),
+                            ],
+                            const SizedBox(height: HodorSize.gap),
+                            filters.riseIn(block++),
+                            const SizedBox(height: HodorSize.gap),
                             RequestFeedback(state: state),
                             if (state.data.isLoading &&
                                 state.previousItems == null)
-                              const Center(child: CircularProgressIndicator()),
+                              const Padding(
+                                  padding: EdgeInsets.all(24),
+                                  child: Center(
+                                      child: CircularProgressIndicator())),
                             if (state.data case RequestFailure(:final failure))
                               Text(failure.message,
-                                  style:
-                                      TextStyle(color: context.colors.error)),
+                                  style: t.small.copyWith(color: p.danger)),
                             if (state.data
                                     is RequestSuccess<List<EmployeeRequest>> &&
-                                _filtered(state).isEmpty)
-                              AppCard(
-                                  child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
-                                      children: [
-                                    Icon(Icons.inbox_outlined,
-                                        color: context.colors.primary),
-                                    SizedBox(height: AppSpacing.md),
+                                items.isEmpty)
+                              GlassCard(
+                                  padding:
+                                      const EdgeInsets.fromLTRB(24, 30, 24, 34),
+                                  child: Column(children: [
+                                    const IconChip('inbox', size: 72),
+                                    const SizedBox(height: 18),
                                     Text(
                                         (state.items.isEmpty
                                                 ? 'requests.empty'
                                                 : 'requests.no_matches')
                                             .tr(),
-                                        textAlign: TextAlign.center),
-                                  ])),
-                            for (final item in _filtered(state)) ...[
-                              SizedBox(height: AppSpacing.md.h),
-                              _RequestCard(item: item),
+                                        textAlign: TextAlign.center,
+                                        style: t.value.copyWith(
+                                            fontSize: 16.5,
+                                            fontWeight: FontWeight.w600,
+                                            height: 1.5,
+                                            color: p.body)),
+                                  ])).riseIn(block++),
+                            for (final (i, item) in items.indexed) ...[
+                              if (i > 0) const SizedBox(height: HodorSize.gap),
+                              if (i < 6)
+                                _RequestCard(item: item).riseIn(i, item: true)
+                              else
+                                _RequestCard(item: item),
                             ],
-                            SizedBox(height: AppSpacing.lg.h),
                           ],
                         ])))));
   }

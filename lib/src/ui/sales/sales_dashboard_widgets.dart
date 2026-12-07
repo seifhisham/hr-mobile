@@ -1,6 +1,5 @@
 import 'package:hodour/src/imports/imports.dart';
 import '../../data/models/sales_activity.dart';
-import '../../theme/theme_toggle_button.dart';
 import '../notifications/notification_button.dart';
 
 /// Page title with the app-wide shortcuts; no decorative logo tile.
@@ -12,11 +11,8 @@ class SalesPageHeading extends StatelessWidget {
         Expanded(
             child: Semantics(
                 header: true,
-                child: Text('sales.title'.tr(),
-                    style: context.textTheme.headlineSmall
-                        ?.copyWith(fontWeight: FontWeight.w700)))),
-        ThemeToggleButton(color: context.colors.onSurface),
-        NotificationButton(color: context.colors.onSurface, dotBadge: true),
+                child: Text('sales.title'.tr(), style: context.hodorText.h1))),
+        const NotificationButton(dotBadge: true),
       ]);
 }
 
@@ -49,12 +45,25 @@ class _SalesDisclosureState extends State<SalesDisclosure> {
       children: [
         Semantics(
           expanded: _expanded,
-          child: AppButton(
-            variant: ButtonVariant.ghost,
-            label: widget.title,
-            suffixIcon: ExcludeSemantics(
-                child: Icon(_expanded ? Icons.expand_less : Icons.expand_more)),
-            onPressed: () => setState(() => _expanded = !_expanded),
+          button: true,
+          child: GlassCard(
+            blur: false,
+            radius: HodorSize.rTile,
+            padding: const EdgeInsets.fromLTRB(20, 18, 18, 18),
+            onTap: () => setState(() => _expanded = !_expanded),
+            child: Row(children: [
+              Expanded(
+                  child: GradientText(widget.title,
+                      style: context.hodorText.value.copyWith(fontSize: 17))),
+              const SizedBox(width: 10),
+              AnimatedRotation(
+                turns: _expanded ? .5 : 0,
+                duration:
+                    context.reduceMotion ? Duration.zero : AppDurations.fast,
+                child:
+                    const HodorIcon('chev', size: 22, color: HodorColors.sky),
+              ),
+            ]),
           ),
         ),
         if (MediaQuery.disableAnimationsOf(context))
@@ -71,7 +80,7 @@ class _SalesDisclosureState extends State<SalesDisclosure> {
   }
 }
 
-/// Previous / current / next month in one quiet bar.
+/// Previous / current / next month in one glass pill.
 class SalesMonthBar extends StatelessWidget {
   const SalesMonthBar({
     super.key,
@@ -84,26 +93,49 @@ class SalesMonthBar extends StatelessWidget {
   final VoidCallback onPrevious, onNext, onChoose;
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-      decoration: BoxDecoration(
-          color: context.colors.surfaceContainerLow,
-          borderRadius: AppBorders.full,
-          border: Border.all(color: context.colors.outlineVariant)),
+  Widget build(BuildContext context) {
+    final p = context.hodor;
+    Widget arrow(String icon, String tooltip, VoidCallback onTap) => Tooltip(
+          message: tooltip,
+          excludeFromSemantics: true,
+          child: Semantics(
+            button: true,
+            label: tooltip,
+            excludeSemantics: true,
+            child: HodorPressable(
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(24),
+              child: SizedBox.square(
+                  dimension: 48,
+                  child:
+                      Center(child: HodorIcon(icon, size: 22, color: p.text))),
+            ),
+          ),
+        );
+    return GlassCard(
+      radius: 30,
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
       child: Row(children: [
-        IconButton(
-            tooltip: 'sales.previous_month'.tr(),
-            icon: const Icon(Icons.arrow_back_ios_new, size: 18),
-            onPressed: onPrevious),
+        arrow('chevL', 'sales.previous_month'.tr(), onPrevious),
         Expanded(
             child: Semantics(
                 button: true,
                 hint: 'sales.reporting_month'.tr(),
-                child: AppTextButton(label: label, onPressed: onChoose))),
-        IconButton(
-            tooltip: 'sales.next_month'.tr(),
-            icon: const Icon(Icons.arrow_forward_ios, size: 18),
-            onPressed: onNext),
-      ]));
+                child: HodorPressable(
+                  onTap: onChoose,
+                  borderRadius: BorderRadius.circular(20),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: GradientText(label,
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        style: context.hodorText.h2.copyWith(fontSize: 21)),
+                  ),
+                ))),
+        arrow('chevR', 'sales.next_month'.tr(), onNext),
+      ]),
+    );
+  }
 }
 
 /// The month at a glance: four numbers, no paragraphs. Awaiting and
@@ -116,22 +148,25 @@ class SalesOverview extends StatelessWidget {
   final ValueChanged<String>? onShowStatus;
 
   @override
-  Widget build(BuildContext context) => AppCard(
+  Widget build(BuildContext context) => GlassCard(
+        radius: 30,
+        padding: const EdgeInsets.all(14),
         child:
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (team) ...[
-            Text(row.employeeName,
-                style: context.textTheme.titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w700)),
-            Text(row.employeeNumber,
-                style: context.textTheme.bodySmall
-                    ?.copyWith(color: context.colors.onSurfaceVariant)),
-            SizedBox(height: AppSpacing.md),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(6, 6, 6, 0),
+              child: Text(row.employeeName, style: context.hodorText.value),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(6, 2, 6, 12),
+              child: Text(row.employeeNumber, style: context.hodorText.small),
+            ),
           ],
           LayoutBuilder(builder: (context, constraints) {
             final single = constraints.maxWidth < 260 ||
                 MediaQuery.textScalerOf(context).scale(1) > 1.4;
-            final gap = AppSpacing.sm;
+            const gap = 12.0;
             Widget tile(String label, int value,
                     {String? status, _Tone tone = _Tone.neutral}) =>
                 _StatTile(
@@ -152,25 +187,27 @@ class SalesOverview extends StatelessWidget {
             // Tiles in a row share one height, however many lines their
             // labels need, so no box looks shorter or offset from its
             // neighbour.
-            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              if (single)
-                for (var i = 0; i < tiles.length; i++) ...[
-                  if (i > 0) SizedBox(height: gap),
-                  tiles[i],
-                ]
-              else
-                for (var i = 0; i < tiles.length; i += 2) ...[
-                  if (i > 0) SizedBox(height: gap),
-                  IntrinsicHeight(
-                      child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                        Expanded(child: tiles[i]),
-                        SizedBox(width: gap),
-                        Expanded(child: tiles[i + 1]),
-                      ])),
-                ],
-            ]);
+            return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (single)
+                    for (var i = 0; i < tiles.length; i++) ...[
+                      if (i > 0) const SizedBox(height: gap),
+                      tiles[i],
+                    ]
+                  else
+                    for (var i = 0; i < tiles.length; i += 2) ...[
+                      if (i > 0) const SizedBox(height: gap),
+                      IntrinsicHeight(
+                          child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                            Expanded(child: tiles[i]),
+                            const SizedBox(width: gap),
+                            Expanded(child: tiles[i + 1]),
+                          ])),
+                    ],
+                ]);
           }),
         ]),
       );
@@ -191,46 +228,47 @@ class _StatTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final (background, accent) = switch (tone) {
-      _Tone.attention => (colors.errorContainer, colors.onErrorContainer),
-      _Tone.waiting => (
-          colors.secondaryContainer,
-          colors.onSecondaryContainer
-        ),
-      _Tone.neutral => (colors.surfaceContainerHighest, colors.primary),
+    final p = context.hodor;
+    final t = context.hodorText;
+    final r = BorderRadius.circular(22);
+    final (tint, border) = switch (tone) {
+      _Tone.attention => (HodorColors.dangerBg, HodorColors.dangerBorder),
+      _Tone.waiting => (HodorColors.lateBg, HodorColors.lateBorder),
+      _Tone.neutral => (null, p.glassBorder),
     };
-    final textColor = tone == _Tone.neutral ? colors.onSurface : accent;
-    return Material(
-        color: background,
-        borderRadius: AppBorders.md,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-            onTap: onTap,
-            child: Padding(
-                padding: EdgeInsets.all(AppSpacing.md),
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(children: [
-                        Text('$value',
-                            style: context.textTheme.headlineMedium?.copyWith(
-                                fontWeight: FontWeight.w700, color: accent)),
-                        const Spacer(),
-                        if (onTap != null)
-                          ExcludeSemantics(
-                              child: Icon(
-                                  Directionality.of(context) ==
-                                          TextDirection.rtl
-                                      ? Icons.chevron_left
-                                      : Icons.chevron_right,
-                                  size: 20,
-                                  color: textColor)),
-                      ]),
-                      Text(label,
-                          style: context.textTheme.bodySmall
-                              ?.copyWith(color: textColor)),
-                    ]))));
+    final number =
+        Text('$value', style: t.bigNumber.copyWith(fontSize: 38, height: 1.1));
+    return HodorPressable(
+      onTap: onTap,
+      borderRadius: r,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(18, 18, 14, 18),
+        decoration: BoxDecoration(
+          borderRadius: r,
+          gradient: tint == null ? p.glass : null,
+          color: tint,
+          border: Border.all(color: border),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            switch (tone) {
+              _Tone.neutral => GradientText('$value',
+                  style: t.bigNumber.copyWith(fontSize: 38, height: 1.1)),
+              _Tone.waiting => DefaultTextStyle.merge(
+                  style: TextStyle(color: p.lateText), child: number),
+              _Tone.attention => DefaultTextStyle.merge(
+                  style: TextStyle(color: p.danger), child: number),
+            },
+            const Spacer(),
+            if (onTap != null) HodorIcon('chevR', size: 18, color: p.muted),
+          ]),
+          const SizedBox(height: 8),
+          Text(label,
+              style: t.value.copyWith(
+                  fontSize: 15, fontWeight: FontWeight.w700, height: 1.35)),
+        ]),
+      ),
+    );
   }
 }
 
@@ -248,15 +286,27 @@ class SalesFilterRow extends StatelessWidget {
   final ValueChanged<String?> onSelected;
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(children: [
-        for (final (value, label) in options) ...[
-          AppChip(
-              label: label,
-              selected: selected == value,
-              onSelected: (_) => onSelected(value)),
-          SizedBox(width: AppSpacing.sm),
-        ],
-      ]));
+  Widget build(BuildContext context) => ShaderMask(
+      // Fade the trailing edge so a cut-off chip reads as "scroll for more".
+      shaderCallback: (bounds) => const LinearGradient(
+            begin: AlignmentDirectional.centerStart,
+            end: AlignmentDirectional.centerEnd,
+            colors: [Colors.white, Colors.white, Colors.transparent],
+            stops: [0, .86, 1],
+          ).createShader(bounds, textDirection: Directionality.of(context)),
+      blendMode: BlendMode.dstIn,
+      child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          clipBehavior: Clip.none,
+          child: Row(children: [
+            for (final (value, label) in options) ...[
+              AppChip(
+                  label: label,
+                  selected: selected == value,
+                  onSelected: (_) => onSelected(value)),
+              const SizedBox(width: 10),
+            ],
+            const SizedBox(width: 24),
+          ])));
 }
