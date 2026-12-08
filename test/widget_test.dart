@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:google_fonts/google_fonts.dart';
 import 'dart:async';
 import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
@@ -129,7 +130,8 @@ void main() {
       FakeCapture? capture,
       RequestAttachmentService? attachmentPicker,
       void Function(RequestOptions)? onRequest,
-      Future<void> Function(RequestOptions)? beforeRequest}) async {
+      Future<void> Function(RequestOptions)? beforeRequest,
+      Object? Function(RequestOptions)? respond}) async {
     final attendanceItems = attendanceRecords ?? [recordJson(closed: true)];
     final requestItems = List<Map<String, dynamic>>.of(requests);
     final notificationItems = List<Map<String, dynamic>>.of(notifications);
@@ -161,6 +163,8 @@ void main() {
     }
     client.httpClientAdapter = TestAdapter((request) {
       onRequest?.call(request);
+      final custom = respond?.call(request);
+      if (custom != null) return jsonResponse(custom);
       if (request.path == '/sales/access') {
         return jsonResponse({
           'canSubmit': salesSubmit,
@@ -1264,6 +1268,430 @@ void main() {
       expect(find.text('sales.statuses.verified'.tr()), findsWidgets);
     });
   }
+
+  // Google Play listing captures. A no-op unless run with
+  // --dart-define=STORE_SCREENSHOTS=true (see tool/store_screenshots.ps1).
+  group('store listing screenshots', () {
+    const enabled = bool.fromEnvironment('STORE_SCREENSHOTS');
+    const arabic = bool.fromEnvironment('STORE_ARABIC');
+    const fontDirectory = String.fromEnvironment('STORE_FONT_DIR');
+    final now = DateTime.now();
+    String day(int offset) =>
+        now.subtract(Duration(days: offset)).toIso8601String().substring(0, 10);
+    final today = day(0);
+    const shift = {
+      'id': 'schedule-a',
+      'name': 'Morning shift',
+      'start': '09:00',
+      'end': '17:00',
+      'days': [0, 1, 2, 3, 4],
+      'graceMinutes': 15
+    };
+    const name = arabic ? 'عمر حداد' : 'Omar Haddad';
+    final me = {
+      'user': {
+        'id': 'user-a',
+        'name': arabic ? 'عمر حداد' : 'Omar Haddad',
+        'email': 'omar.haddad@example.test',
+        'role': 'employee',
+        'employeeId': 'employee-a'
+      },
+      'employee': {
+        'id': 'employee-a',
+        'employeeNumber': 'WSC-0142',
+        'nationalId': '29001011234567',
+        'name': arabic ? 'عمر حداد' : 'Omar Haddad',
+        'email': 'omar.haddad@example.test',
+        'department': arabic ? 'المبيعات' : 'Sales',
+        'jobTitle': arabic ? 'مستشار مبيعات أول' : 'Senior Sales Consultant',
+        'startDate': '2024-03-01',
+        'scheduleId': 'schedule-a',
+        'active': true,
+        'monthlySalary': null
+      },
+      'company': {'name': 'WSC', 'timezone': 'Africa/Cairo'},
+      'today': today,
+    };
+    final checkIn = now.subtract(const Duration(hours: 3, minutes: 12));
+    Map<String, dynamic> record(String date, String inAt, String? outAt,
+            {String status = 'On time', String id = 'record'}) =>
+        {
+          'id': '$id-$date',
+          'workDate': date,
+          'checkIn': inAt,
+          'checkOut': outAt,
+          'timezone': 'Africa/Cairo',
+          'schedule': shift,
+          'status': status
+        };
+    String at(String date, String time) =>
+        DateTime.parse('${date}T$time:00+02:00').toUtc().toIso8601String();
+    final requests = [
+      {
+        ...requestJson(id: 'r1'),
+        'type': 'leave',
+        'from': day(-14),
+        'to': day(-10),
+        'reason': arabic ? 'إجازة سنوية مع العائلة' : 'Family vacation',
+        'employeeName': name,
+        'submittedAt': at(day(1), '10:15'),
+      },
+      {
+        ...requestJson(id: 'r2', status: 'approved'),
+        'type': 'mission',
+        'from': day(3),
+        'to': day(3),
+        'reason': arabic ? 'زيارة عميل في المشروع' : 'Client site visit',
+        'employeeName': name,
+        'submittedAt': at(day(4), '09:40'),
+        'decidedAt': at(day(4), '12:00'),
+        'decidedBy': 'HR',
+      },
+      {
+        ...requestJson(id: 'r3', status: 'approved'),
+        'type': 'sick',
+        'from': day(12),
+        'to': day(12),
+        'reason': arabic ? 'موعد طبي' : 'Medical appointment',
+        'employeeName': name,
+        'submittedAt': at(day(12), '08:05'),
+        'decidedAt': at(day(12), '11:30'),
+        'decidedBy': 'HR',
+      },
+      {
+        ...requestJson(id: 'r4', status: 'rejected'),
+        'type': 'excuse',
+        'from': day(20),
+        'to': day(20),
+        'reason': arabic ? 'مغادرة مبكرة' : 'Leaving early',
+        'employeeName': name,
+        'submittedAt': at(day(20), '13:10'),
+        'decidedAt': at(day(20), '14:00'),
+        'decidedBy': 'HR',
+        'decisionReason': arabic ? 'ضغط عمل' : 'Busy day',
+      },
+    ];
+    Map<String, dynamic> activity(String id, String kind, String status,
+            int ago, String client, String reference) =>
+        {
+          ...salesJson(id: id, status: status),
+          'kind': kind,
+          'activityDate': day(ago),
+          'clientName': client,
+          'projectName': arabic ? 'ريفر بارك' : 'River Park',
+          'propertyReference': reference,
+          'purpose': arabic ? 'عرض الوحدات المتاحة' : 'Present available units',
+          'outcome': arabic ? 'العميل مهتم' : 'Client interested',
+          'employeeName': name,
+          'employeeNumber': 'WSC-0142',
+          'submittedAt': at(day(ago), '15:00'),
+          'updatedAt': at(day(ago), '15:00'),
+        };
+    final activities = [
+      activity('s1', 'meeting', 'pending', 0,
+          arabic ? 'سارة منصور' : 'Sara Mansour', 'Tower B / 1204'),
+      activity('s2', 'viewing', 'verified', 1,
+          arabic ? 'كريم عادل' : 'Karim Adel', 'Building A / Unit 12'),
+      activity('s3', 'meeting', 'verified', 3,
+          arabic ? 'ليلى فاروق' : 'Laila Farouk', 'Villa 7'),
+    ];
+    final performance = {
+      ...performanceJson(),
+      'employeeName': name,
+      'employeeNumber': 'WSC-0142',
+      'month': today.substring(0, 7),
+      'meetings': 14,
+      'viewings': 9,
+      'meetingTotal': 23,
+      'deals': 4,
+      'sales': 3,
+      'leases': 1,
+      'pending': 2,
+      'returned': 0,
+      'transactionValues': {'EGP': 18450000},
+      'target': {
+        'employeeId': 'employee-a',
+        'month': today.substring(0, 7),
+        'meetings': 30,
+        'deals': 5,
+        'transactionValue': 25000000,
+        'currency': 'EGP',
+        'revision': 1,
+        'reason': 'Monthly target',
+        'updatedAt': at(day(7), '09:00'),
+        'updatedBy': 'Sales Manager'
+      },
+      'achievement': {
+        'meetings': 76.7,
+        'deals': 80.0,
+        'transactionValue': 73.8
+      },
+    };
+    final notifications = [
+      {
+        ...notificationJson(id: 'n1'),
+        'requestId': null,
+        'title': arabic ? 'تمت الموافقة على الطلب' : 'Request approved',
+        'message': arabic
+            ? 'تمت الموافقة على مأمورية زيارة العميل'
+            : 'Your client site visit mission was approved by HR',
+        'createdAt': at(day(0), '09:30'),
+      },
+      {
+        ...notificationJson(id: 'n2', readAt: at(day(1), '18:00')),
+        'type': 'sales-reviewed',
+        'title': arabic ? 'تم اعتماد نشاط المبيعات' : 'Sales activity verified',
+        'message': arabic
+            ? 'تم اعتماد معاينة كريم عادل'
+            : 'Viewing with Karim Adel was verified by your manager',
+        'createdAt': at(day(1), '17:45'),
+      },
+      {
+        ...notificationJson(id: 'n3', readAt: at(day(3), '10:00')),
+        'title': arabic ? 'تمت الموافقة على الطلب' : 'Request approved',
+        'message': arabic
+            ? 'تمت الموافقة على الإجازة المرضية'
+            : 'Sick leave on ${day(12)} was approved',
+        'createdAt': at(day(12), '11:30'),
+      },
+    ];
+    final history = [
+      {
+        ...record(today, checkIn.toUtc().toIso8601String(), null),
+        'location': {
+          'status': 'inside',
+          'lastCapturedAt':
+              now.subtract(const Duration(minutes: 2)).toUtc().toIso8601String()
+        }
+      },
+      for (final (ago, start, end, late) in [
+        (1, '08:52', '17:06', false),
+        (2, '09:21', '17:30', true),
+        (5, '08:47', '17:02', false),
+        (6, '08:58', '17:15', false),
+        (7, '08:55', '16:58', false),
+        (8, '09:03', '17:11', false),
+      ])
+        record(day(ago), at(day(ago), start), at(day(ago), end),
+            status: late ? 'Late' : 'On time'),
+    ];
+    final policy = {
+      ...policyJson,
+      'branchName': arabic ? 'المقر الرئيسي' : 'Head office',
+      'tracking': {
+        'radiusMeters': 150,
+        'graceSeconds': 600,
+        'updateIntervalSeconds': 300,
+        'staleAfterSeconds': 900,
+        'maxCaptureAgeSeconds': 120,
+        'maxAccuracyMeters': 50,
+        'confirmationSeconds': 60
+      }
+    };
+    Object? respond(RequestOptions request) {
+      if (request.path == '/auth/me') return me;
+      if (request.path == '/schedules') return [shift];
+      if (request.path == '/attendance/me') {
+        return {'workDate': today, 'schedule': shift, 'records': history};
+      }
+      if (request.path.startsWith('/sales/performance')) return [performance];
+      if (request.path == '/attendance/policy') return policy;
+      return null;
+    }
+
+    Future<void> loadFonts(WidgetTester tester) => tester.runAsync(() async {
+          GoogleFonts.config.allowRuntimeFetching = false;
+          Future<ByteData> bytes(String path) => File(path)
+              .readAsBytes()
+              .then((data) => ByteData.sublistView(data));
+          const latin = {
+            'Quicksand': [300, 400, 500, 600, 700],
+            'Manrope': [200, 300, 400, 500, 600, 700, 800],
+          };
+          for (final MapEntry(key: family, value: weights) in latin.entries) {
+            for (final weight in weights) {
+              final name = '${family}_${weight == 400 ? 'regular' : weight}';
+              // Arabic text has no glyphs in Quicksand/Manrope; on devices the
+              // system Arabic font fills in, here Segoe UI does.
+              final loader = FontLoader(name)
+                ..addFont(bytes(arabic
+                    ? 'C:/Windows/Fonts/${weight >= 600 ? 'segoeuib' : 'segoeui'}.ttf'
+                    : '$fontDirectory/${family.toLowerCase()}_$weight.ttf'));
+              await loader.load();
+            }
+          }
+          // Text without a family uses the platform default (Roboto on
+          // Android); the test engine's default family is FlutterTest.
+          for (final family in ['Roboto', 'FlutterTest', 'Ahem']) {
+            final roboto = FontLoader(family);
+            for (final weight in ['Regular', 'Medium', 'Bold']) {
+              roboto.addFont(bytes(arabic
+                  ? 'C:/Windows/Fonts/${weight == 'Bold' ? 'segoeuib' : 'segoeui'}.ttf'
+                  : 'tmp/design_fonts/Roboto/Roboto-$weight.ttf'));
+            }
+            await roboto.load();
+          }
+          await (FontLoader('MaterialIcons')
+                ..addFont(bytes('tmp/design_fonts/MaterialIcons-Regular.otf')))
+              .load();
+        });
+
+    Future<void> capture(WidgetTester tester, String name) async {
+      await tester.runAsync(() => precacheImage(
+          const AssetImage(AppAssets.logo), tester.element(find.byType(App))));
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 400));
+      }
+      final boundary = tester.renderObject<RenderRepaintBoundary>(
+          find.byKey(const ValueKey('design-preview')));
+      await tester.runAsync(() async {
+        final shot = await boundary.toImage(pixelRatio: 3);
+        final png = await shot.toByteData(format: ui.ImageByteFormat.png);
+        final folder = Directory('output/play-store/raw')
+          ..createSync(recursive: true);
+        await File('${folder.path}/$name${arabic ? '-ar' : ''}.png')
+            .writeAsBytes(png!.buffer.asUint8List());
+        shot.dispose();
+      });
+    }
+
+    void sized(WidgetTester tester) {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      // Room for the status bar and gesture handle drawn by the store frame.
+      tester.view.padding = const FakeViewPadding(top: 40, bottom: 18);
+      tester.view.viewPadding = const FakeViewPadding(top: 40, bottom: 18);
+      addTearDown(tester.view.resetPadding);
+      addTearDown(tester.view.resetViewPadding);
+    }
+
+    testWidgets('employee screens', (tester) async {
+      await loadFonts(tester);
+      if (arabic) {
+        tester.platformDispatcher.platformBrightnessTestValue =
+            Brightness.dark;
+        addTearDown(
+            tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      }
+      final container = await pumpApp(tester,
+          savedSession: true,
+          locale: arabic ? const Locale('ar') : const Locale('en'),
+          salesSubmit: true,
+          salesActivities: activities,
+          salesPerformance: performance,
+          requests: requests,
+          notifications: notifications,
+          respond: respond);
+      sized(tester);
+      for (final route in arabic
+          ? ['home', 'attendance', 'requests', 'sales']
+          : [
+              'home',
+              'attendance',
+              'requests',
+              'newRequest',
+              'sales',
+              'notifications',
+              'account',
+            ]) {
+        container.read(appRouterProvider).goNamed(route);
+        await tester.pumpAndSettle();
+        await capture(tester, route);
+      }
+    }, skip: !enabled);
+
+    testWidgets('admin dashboard', (tester) async {
+      await loadFonts(tester);
+      if (arabic) {
+        tester.platformDispatcher.platformBrightnessTestValue =
+            Brightness.dark;
+        addTearDown(
+            tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      }
+      final staff = [
+        for (final (id, en, ar, dept, status, late, start, end) in [
+          ('a', 'Omar Haddad', 'عمر حداد', 'Sales', 'On time', false, '08:52', null),
+          ('b', 'Sara Mansour', 'سارة منصور', 'Operations', 'Late', true, '09:24', null),
+          ('c', 'Karim Adel', 'كريم عادل', 'Finance', 'On time', false, '08:47', null),
+          ('d', 'Laila Farouk', 'ليلى فاروق', 'Sales', 'On time', false, '08:58', '17:05'),
+          ('e', 'Youssef Nabil', 'يوسف نبيل', 'Operations', 'No record', false, null, null),
+          ('f', 'Mona Samir', 'منى سمير', 'HR', 'On time', false, '08:55', null),
+        ])
+          (
+            id: id,
+            name: arabic ? ar : en,
+            dept: dept,
+            status: status,
+            late: late,
+            start: start,
+            end: end
+          )
+      ];
+      Object? admin(RequestOptions request) {
+        if (request.path == '/auth/me') {
+          return {
+            ...me,
+            'user': {
+              ...me['user'] as Map<String, dynamic>,
+              'name': arabic ? 'هبة رضا' : 'Heba Reda',
+              'role': 'admin',
+              'employeeId': null
+            },
+            'employee': null
+          };
+        }
+        if (request.path == '/attendance' && request.method == 'GET') {
+          return [
+            for (final e in staff)
+              {
+                'id': e.start == null ? null : 'visit-${e.id}',
+                'employeeId': 'employee-${e.id}',
+                'name': e.name,
+                'department': e.dept,
+                'branchName': 'Head office',
+                'workDate': today,
+                'checkIn': e.start == null ? null : at(today, e.start!),
+                'checkOut': e.end == null ? null : at(today, e.end!),
+                'status': e.status,
+                'late': e.late,
+                'hours': null,
+                'timezone': 'Africa/Cairo',
+                'nationalId': '',
+                'location': e.start == null ? null : {'status': 'inside'},
+              }
+          ];
+        }
+        if (request.path == '/employees') {
+          return [
+            for (final e in staff)
+              {
+                'id': 'employee-${e.id}',
+                'name': e.name,
+                'department': e.dept,
+                'role': 'employee',
+                'startDate': '2024-01-01',
+                'active': true,
+                'salesEnabled': e.dept == 'Sales'
+              }
+          ];
+        }
+        if (request.path.startsWith('/sales/performance')) {
+          return [performance];
+        }
+        return null;
+      }
+
+      final container = await pumpApp(tester,
+          savedSession: true,
+          admin: true,
+          locale: arabic ? const Locale('ar') : const Locale('en'),
+          respond: admin);
+      sized(tester);
+      container.read(appRouterProvider).goNamed('adminDashboard');
+      await tester.pumpAndSettle();
+      await capture(tester, 'adminDashboard');
+    }, skip: !enabled);
+  });
 
   testWidgets('redesigned workspace navigation and visual previews',
       (tester) async {

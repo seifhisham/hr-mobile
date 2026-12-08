@@ -300,7 +300,7 @@ class CodegenLoader extends AssetLoader{
     "home_subtitle": "You have successfully completed the onboarding process."
   },
   "auth": {
-    "biometric_reason": "افتح جلستك المحفوظة في حضور",
+    "biometric_reason": "افتح جلستك المحفوظة في ⁦حODOR⁩",
     "biometric_locked": "افتح باستخدام البصمة أو سجل الدخول بكلمة المرور. إذا لم تتوفر البصمة، استخدم كلمة المرور.",
     "biometric_title": "الجلسة مقفلة",
     "biometric_unlock": "فتح ببصمة الوجه أو الإصبع",
@@ -399,10 +399,8 @@ class CodegenLoader extends AssetLoader{
     "your_profile": "ملفك الوظيفي",
     "profile_hint": "بياناتك وجدول عملك وأمان حسابك.",
     "attendance_hint": "سجّل يومك وراجع سجل حضورك.",
-    "portal": "حضور",
-    "security_hint": "حافظ على أمان حسابك بكلمة مرور جديدة.",
-    "light_mode": "التبديل إلى الوضع الفاتح",
-    "dark_mode": "التبديل إلى الوضع الداكن"
+    "portal": "⁦حODOR⁩",
+    "security_hint": "حافظ على أمان حسابك بكلمة مرور جديدة."
   },
   "notifications": {
     "title": "الإشعارات",
@@ -632,7 +630,7 @@ class CodegenLoader extends AssetLoader{
   "update": {
     "required": "يلزم تحديث التطبيق",
     "checking": "جارٍ التحقق من التحديثات",
-    "message": "يتوفر إصدار أحدث من حضور. يرجى تحديث التطبيق للمتابعة.",
+    "message": "يتوفر إصدار أحدث من ⁦حODOR⁩. يرجى تحديث التطبيق للمتابعة.",
     "action": "تحديث الآن",
     "check_failed": "تعذر التحقق من التحديثات. تحقق من اتصال الإنترنت وحاول مرة أخرى.",
     "open_failed": "تعذر فتح المتجر. يرجى المحاولة مرة أخرى."
@@ -1012,7 +1010,7 @@ static const Map<String,dynamic> _en = {
     "home_subtitle": "You have successfully completed the onboarding process."
   },
   "auth": {
-    "biometric_reason": "Unlock your saved Hodour session",
+    "biometric_reason": "Unlock your saved ⁦حODOR⁩ session",
     "biometric_locked": "Unlock with biometrics or sign in with your password. If biometrics are unavailable, use your password.",
     "biometric_title": "Session locked",
     "biometric_unlock": "Unlock with Face ID / fingerprint",
@@ -1111,10 +1109,8 @@ static const Map<String,dynamic> _en = {
     "your_profile": "Your employee profile",
     "profile_hint": "Your details, work schedule and account security.",
     "attendance_hint": "Record your day and review your attendance.",
-    "portal": "Hodour",
-    "security_hint": "Keep your account protected with a new password.",
-    "light_mode": "Switch to light mode",
-    "dark_mode": "Switch to dark mode"
+    "portal": "⁦حODOR⁩",
+    "security_hint": "Keep your account protected with a new password."
   },
   "notifications": {
     "title": "Notifications",
@@ -1344,7 +1340,7 @@ static const Map<String,dynamic> _en = {
   "update": {
     "required": "Update required",
     "checking": "Checking for updates",
-    "message": "A newer version of Hodour is available. Update the app to continue.",
+    "message": "A newer version of ⁦حODOR⁩ is available. Update the app to continue.",
     "action": "Update now",
     "check_failed": "Unable to check for updates. Check your internet connection and try again.",
     "open_failed": "Unable to open the store. Please try again."

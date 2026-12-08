@@ -1,9 +1,9 @@
-# The primary Hodour logo sits on its brand blue. The transparent splash
+# The حODOR logo sits on its brand blue. The transparent splash
 # artwork fits within the circle Android 12+ uses to mask the image.
 flutter_native_splash:
-  color: "#0021AD"
+  color: "#0A33F0"
   image: assets/images/splash_logo.png
   android_12:
-    color: "#0021AD"
+    color: "#0A33F0"
     image: assets/images/splash_logo.png
-    icon_background_color: "#0021AD"
+    icon_background_color: "#0A33F0"

@@ -285,7 +285,7 @@
     "home_subtitle": "You have successfully completed the onboarding process."
   },
   "auth": {
-    "biometric_reason": "افتح جلستك المحفوظة في ⁦حdour⁩",
+    "biometric_reason": "افتح جلستك المحفوظة في ⁦حODOR⁩",
     "biometric_locked": "افتح باستخدام البصمة أو سجل الدخول بكلمة المرور. إذا لم تتوفر البصمة، استخدم كلمة المرور.",
     "biometric_title": "الجلسة مقفلة",
     "biometric_unlock": "فتح ببصمة الوجه أو الإصبع",
@@ -385,7 +385,7 @@
     "your_profile": "ملفك الوظيفي",
     "profile_hint": "بياناتك وجدول عملك وأمان حسابك.",
     "attendance_hint": "سجّل يومك وراجع سجل حضورك.",
-    "portal": "⁦حdour⁩",
+    "portal": "⁦حODOR⁩",
     "security_hint": "حافظ على أمان حسابك بكلمة مرور جديدة."
   },
   "notifications": {
@@ -616,7 +616,7 @@
   "update": {
     "required": "يلزم تحديث التطبيق",
     "checking": "جارٍ التحقق من التحديثات",
-    "message": "يتوفر إصدار أحدث من ⁦حdour⁩. يرجى تحديث التطبيق للمتابعة.",
+    "message": "يتوفر إصدار أحدث من ⁦حODOR⁩. يرجى تحديث التطبيق للمتابعة.",
     "action": "تحديث الآن",
     "check_failed": "تعذر التحقق من التحديثات. تحقق من اتصال الإنترنت وحاول مرة أخرى.",
     "open_failed": "تعذر فتح المتجر. يرجى المحاولة مرة أخرى."

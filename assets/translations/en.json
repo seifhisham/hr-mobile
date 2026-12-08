@@ -285,7 +285,7 @@
     "home_subtitle": "You have successfully completed the onboarding process."
   },
   "auth": {
-    "biometric_reason": "Unlock your saved ⁦حdour⁩ session",
+    "biometric_reason": "Unlock your saved ⁦حODOR⁩ session",
     "biometric_locked": "Unlock with biometrics or sign in with your password. If biometrics are unavailable, use your password.",
     "biometric_title": "Session locked",
     "biometric_unlock": "Unlock with Face ID / fingerprint",
@@ -385,7 +385,7 @@
     "your_profile": "Your employee profile",
     "profile_hint": "Your details, work schedule and account security.",
     "attendance_hint": "Record your day and review your attendance.",
-    "portal": "⁦حdour⁩",
+    "portal": "⁦حODOR⁩",
     "security_hint": "Keep your account protected with a new password."
   },
   "notifications": {
@@ -616,7 +616,7 @@
   "update": {
     "required": "Update required",
     "checking": "Checking for updates",
-    "message": "A newer version of ⁦حdour⁩ is available. Update the app to continue.",
+    "message": "A newer version of ⁦حODOR⁩ is available. Update the app to continue.",
     "action": "Update now",
     "check_failed": "Unable to check for updates. Check your internet connection and try again.",
     "open_failed": "Unable to open the store. Please try again."

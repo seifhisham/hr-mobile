@@ -151,26 +151,6 @@ class _AttendanceSummaryState extends ConsumerState<AttendanceSummary>
               gradient: HodorGradients.primary,
             ),
             child: Stack(alignment: Alignment.center, children: [
-              // Glossy highlight on the upper half.
-              Positioned(
-                top: 10,
-                left: 26,
-                right: 26,
-                height: 64,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(60),
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.white.withValues(alpha: .28),
-                        Colors.white.withValues(alpha: 0),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
               Padding(
                 padding: const EdgeInsets.all(14),
                 child: state.action.isLoading

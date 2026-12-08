@@ -70,7 +70,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   Align(
                     alignment: AlignmentDirectional.centerStart,
                     child: Semantics(
-                      label: 'Hodour',
+                      label: 'حODOR',
                       image: true,
                       child: const AppLogo(size: 54),
                     ),

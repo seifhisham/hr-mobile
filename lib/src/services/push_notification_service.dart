@@ -20,7 +20,7 @@ class PushNotificationService {
       !kIsWeb && (defaultTargetPlatform == TargetPlatform.android || _isIos);
   static bool get _isIos => defaultTargetPlatform == TargetPlatform.iOS;
   static const channel = AndroidNotificationChannel(
-      'hodour_push', 'Hodour notifications',
+      'hodour_push', 'حODOR notifications',
       importance: Importance.high);
   final _local = FlutterLocalNotificationsPlugin();
   final _events = StreamController<bool>.broadcast();
@@ -166,7 +166,7 @@ class PushNotificationService {
           payload: 'fcm',
           notificationDetails: const NotificationDetails(
               android: AndroidNotificationDetails(
-                  'hodour_push', 'Hodour notifications',
+                  'hodour_push', 'حODOR notifications',
                   importance: Importance.high,
                   priority: Priority.high,
                   icon: 'ic_attendance')));
