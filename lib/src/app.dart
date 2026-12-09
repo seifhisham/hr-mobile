@@ -35,8 +35,9 @@ class App extends ConsumerWidget {
         current = NotificationRefresh(child: current);
         current = SalesRefresh(child: current);
         current = AttendanceMonitoring(child: current);
-        // Keep disabled during store testing; enable once listings are public.
-        if (const bool.fromEnvironment('ENABLE_UPDATE_CHECK')) {
+        if (!kIsWeb &&
+            (defaultTargetPlatform == TargetPlatform.android ||
+                defaultTargetPlatform == TargetPlatform.iOS)) {
           current = UpdateGate(child: current);
         }
         return AnnotatedRegion<SystemUiOverlayStyle>(

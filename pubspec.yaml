@@ -2,7 +2,7 @@ name: hodour
 description: HR mobile app for the WSC company for check-in and check-outs
 
 publish_to: "none"
-version: 1.0.9+11
+version: 1.0.10+12
 
 environment:
   sdk: ">=3.5.0 <4.0.0"
@@ -72,6 +72,7 @@ dependencies:
   # Device & System
   device_info_plus: ^11.2.0
   app_version_update: ^6.2.0
+  in_app_update: ^4.2.5
 
 
   # Localization

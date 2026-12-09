@@ -1,4 +1,5 @@
 import 'package:app_version_update/data/models/app_version_result.dart';
+import 'package:in_app_update/in_app_update.dart';
 
 import '../imports/imports.dart';
 
@@ -15,6 +16,25 @@ class VersionUpdateService {
   }) async {
     return runTask(
       () async {
+        if (defaultTargetPlatform == TargetPlatform.android) {
+          final info = await InAppUpdate.checkForUpdate()
+              .timeout(const Duration(seconds: 20));
+          switch (info.updateAvailability) {
+            case UpdateAvailability.unknown:
+              return null;
+            case UpdateAvailability.updateNotAvailable:
+              return AppVersionResult(canUpdate: false);
+            case UpdateAvailability.updateAvailable:
+            case UpdateAvailability.developerTriggeredUpdateInProgress:
+              return AppVersionResult(
+                canUpdate: true,
+                storeUrl: Uri.https('play.google.com', '/store/apps/details', {
+                  'id': info.packageName,
+                }).toString(),
+              );
+          }
+        }
+
         final result = await AppVersionUpdate.checkForUpdates(
           appleId: appleId,
           playStoreId: playStoreId,
@@ -31,7 +51,6 @@ class VersionUpdateService {
       },
       operation: 'versionUpdate.checkForUpdate',
       category: LogCategory.app,
-      requiresNetwork: true,
     );
   }
 

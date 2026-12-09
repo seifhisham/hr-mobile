@@ -1,18 +1,53 @@
 import 'dart:async';
 
 import 'package:app_version_update/data/models/app_version_result.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
+import 'package:hodour/src/services/version_update_service.dart';
 import 'package:hodour/src/theme/theme.dart';
 import 'package:hodour/src/ui/update/update_gate.dart';
 import 'package:hodour/src/ui/update/update_provider.dart';
 import 'package:hodour/src/utils/utils.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('Android uses Google Play availability and the installed app listing',
+      () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    const channel = MethodChannel('de.ffuf.in_app_update/methods');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+    for (final (availability, required) in [(0, null), (1, false), (2, true)]) {
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        expect(call.method, 'checkForUpdate');
+        return {
+          'updateAvailability': availability,
+          'immediateAllowed': false,
+          'flexibleAllowed': false,
+          'installStatus': 0,
+          'packageName': 'com.wsc.hodour',
+          'updatePriority': 0,
+        };
+      });
+      final result = await VersionUpdateService.instance.checkForUpdate();
+      final data = result.getOrElse((failure) => fail('$failure'));
+      expect(data?.canUpdate, required);
+      if (required ?? false) {
+        expect(data?.storeUrl,
+            'https://play.google.com/store/apps/details?id=com.wsc.hodour');
+      }
+    }
+  });
+
   test('serializes checks, permits unavailable store, and retries', () async {
     var calls = 0;
     var pending = Completer<Either<Failure, AppVersionResult?>>();
@@ -50,13 +85,16 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     result = const Left(NetworkFailure('Offline'));
     await controller.check();
-    expect((controller.state as RequestSuccess<AppVersionResult?>).data, update);
+    expect(
+        (controller.state as RequestSuccess<AppVersionResult?>).data, update);
     result = const Right(null);
     await controller.check();
-    expect((controller.state as RequestSuccess<AppVersionResult?>).data, update);
+    expect(
+        (controller.state as RequestSuccess<AppVersionResult?>).data, update);
     result = Right(AppVersionResult(canUpdate: false));
     await controller.check();
-    expect((controller.state as RequestSuccess<AppVersionResult?>).data, isNull);
+    expect(
+        (controller.state as RequestSuccess<AppVersionResult?>).data, isNull);
   });
 
   for (final canUpdate in [true, false]) {

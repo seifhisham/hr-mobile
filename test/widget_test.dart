@@ -40,7 +40,9 @@ import 'package:hodour/src/ui/auth/providers/session_provider.dart';
 import 'package:hodour/src/routing/app_router.dart';
 import 'package:hodour/src/routing/app_routes.dart';
 import 'package:hodour/src/services/attendance_service.dart';
+import 'package:hodour/src/services/attendance_location_warning.dart';
 import 'package:hodour/src/ui/attendance/attendance_provider.dart';
+import 'package:hodour/src/ui/attendance/attendance_monitor_provider.dart';
 import 'package:hodour/src/ui/attendance/attendance_work_progress.dart';
 import 'package:hodour/src/ui/attendance/attendance_overview.dart';
 import 'package:hodour/src/ui/attendance/attendance_monitoring.dart';
@@ -106,6 +108,11 @@ class _EvidenceService extends AttendanceService {
       Right(items);
 }
 
+class _NoAttendanceWarning extends AttendanceLocationWarning {
+  @override
+  Future<void> update(DateTime? deadline, {String? title, String? message}) async {}
+}
+
 void main() {
   Future<ProviderContainer> pumpApp(WidgetTester tester,
       {bool savedSession = false,
@@ -117,6 +124,7 @@ void main() {
       bool offline = false,
       bool salesSubmit = false,
       bool salesReview = false,
+      AppVersionResult Function()? checkUpdate,
       List<Map<String, dynamic>> salesActivities = const [],
       Map<String, dynamic>? salesPerformance,
       Locale locale = const Locale('en'),
@@ -402,7 +410,12 @@ void main() {
       child: ProviderScope(
           overrides: [
             updateCheckProvider.overrideWithValue(
-                () async => Right(AppVersionResult(canUpdate: false))),
+              () async => Right(
+                  checkUpdate?.call() ?? AppVersionResult(canUpdate: false)),
+            ),
+            if (checkUpdate != null)
+              attendanceLocationWarningProvider
+                  .overrideWithValue(_NoAttendanceWarning()),
             if (attachmentPicker != null)
               requestAttachmentServiceProvider
                   .overrideWithValue(attachmentPicker),
@@ -437,6 +450,75 @@ void main() {
     });
     return container;
   }
+
+  testWidgets('older mobile build stays blocked until the update is installed',
+      (tester) async {
+    final storeUrl = ThemeData().platform == TargetPlatform.iOS
+        ? 'https://apps.apple.com/us/app/hodour/id6829324762'
+        : 'https://play.google.com/store/apps/details?id=com.wsc.hodour';
+    const channel = MethodChannel('plugins.flutter.io/url_launcher');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    final launchedUrls = <String>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      expect(call.method, 'launch');
+      launchedUrls.add(call.arguments['url'] as String);
+      return true;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+    const publishedRelease = 10;
+    var installedRelease = 9;
+    var checks = 0;
+    await pumpApp(tester, checkUpdate: () {
+      checks++;
+      return AppVersionResult(
+        canUpdate: installedRelease < publishedRelease,
+        storeUrl: storeUrl,
+      );
+    });
+
+    final updateButton = find.text('Update now');
+    final login = find.byType(LoginScreen);
+    expect(updateButton, findsOneWidget);
+    expect(login, findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(login, findsNothing);
+
+    await tester.tap(updateButton);
+    await tester.pumpAndSettle();
+    expect(launchedUrls, [storeUrl]);
+    expect(login, findsNothing);
+
+    Future<void> returnToApp() async {
+      final previousChecks = checks;
+      for (final lifecycle in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(lifecycle);
+      }
+      await tester.pumpAndSettle();
+      expect(checks, previousChecks + 1);
+    }
+
+    await returnToApp();
+    expect(updateButton, findsOneWidget);
+    expect(login, findsNothing);
+
+    installedRelease = publishedRelease;
+    await returnToApp();
+    expect(updateButton, findsNothing);
+    expect(login, findsOneWidget);
+  },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.android,
+        TargetPlatform.iOS,
+      }));
 
   for (final locale in [const Locale('en'), const Locale('ar')]) {
     testWidgets('privacy policy opens before and after login ($locale)',
